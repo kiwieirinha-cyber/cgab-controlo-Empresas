@@ -1,31 +1,10 @@
-name: Criar instalador Windows
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "index.html"
-      - "main.cjs"
-      - "package.json"
-      - ".github/workflows/build-windows.yml"
-
-permissions:
-  contents: read
-
-jobs:
-  build-windows:
-    runs-on: windows-latest
-    steps:
-      - name: Obter código
+- name: Obter código
         uses: actions/checkout@v4
 
       - name: Preparar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
 
       - name: Instalar dependências
         run: npm install
