@@ -1,3 +1,4 @@
+
 name: Criar instalador Windows
 
 on:
@@ -6,10 +7,10 @@ on:
     branches:
       - main
     paths:
-      - "index.html"
-      - "main.cjs"
-      - "package.json"
-      - ".github/workflows/build-windows.yml"
+      - index.html
+      - main.cjs
+      - package.json
+      - .github/workflows/build-windows.yml
 
 permissions:
   contents: read
@@ -18,7 +19,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - name: Obter código
+      - name: Obter codigo
         uses: actions/checkout@v4
 
       - name: Preparar Node.js
@@ -26,10 +27,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Instalar dependências
+      - name: Instalar dependencias
         run: npm install
 
-     - name: Criar instalador
+      - name: Criar instalador
         run: npm run dist -- --publish never
 
       - name: Disponibilizar instalador
