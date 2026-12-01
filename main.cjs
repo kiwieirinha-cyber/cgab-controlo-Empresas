@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu } = require("electron");
+const { app, BrowserWindow, Menu, shell } = require("electron");
 const path = require("node:path");
 
 app.setName("CGAB Controlo Contabilístico");
@@ -20,12 +20,25 @@ function createWindow() {
     }
   });
 
+  // Só permite abrir o Portal das Finanças no navegador predefinido.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    try {
+      const target = new URL(url);
+      if (target.protocol === "https:" && target.hostname === "www.portaldasfinancas.gov.pt") {
+        shell.openExternal(target.href);
+      }
+    } catch (error) {
+      // Bloqueia URLs inválidos ou inesperados.
+    }
+    return { action: "deny" };
+  });
+
   win.loadFile(path.join(__dirname, "index.html"));
   win.once("ready-to-show", () => win.show());
 }
 
 app.whenReady().then(() => {
-  // A aplicação mantém os dados no perfil local do utilizador Windows.
+  // Os dados permanecem no perfil local do utilizador Windows.
   app.setPath("userData", path.join(app.getPath("appData"), "CGAB Controlo Contabilistico"));
   Menu.setApplicationMenu(null);
   createWindow();
