@@ -16,32 +16,10 @@
   "build": {
     "appId": "pt.cgab.controlo",
     "productName": "CGAB Controlo Contabilístico",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "index.html",
-      "main.cjs",
-      "package.json"
-    ],
+    "directories": {"output": "dist"},
+    "files": ["index.html", "main.cjs", "package.json"],
     "asar": true,
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "artifactName": "CGAB-Controlo-Contabilistico-Setup-${version}.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "CGAB Controlo Contabilístico"
-    }
+    "win": {"target": [{"target": "nsis", "arch": ["x64"]}], "artifactName": "CGAB-Controlo-Contabilistico-Setup-${version}.${ext}"},
+    "nsis": {"oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "CGAB Controlo Contabilístico"}
   }
 }
