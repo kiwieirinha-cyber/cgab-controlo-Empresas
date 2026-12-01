@@ -1,4 +1,24 @@
-- name: Obter código
+name: Criar instalador Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "main.cjs"
+      - "package.json"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Obter código
         uses: actions/checkout@v4
 
       - name: Preparar Node.js
