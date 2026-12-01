@@ -1,0 +1,47 @@
+{
+  "name": "cgab-controlo-contabilistico",
+  "version": "1.0.0",
+  "description": "CGAB - Controlo Contabilístico para Windows",
+  "main": "main.cjs",
+  "author": "CGAB",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "pt.cgab.controlo",
+    "productName": "CGAB Controlo Contabilístico",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "main.cjs",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "CGAB-Controlo-Contabilistico-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CGAB Controlo Contabilístico"
+    }
+  }
+}

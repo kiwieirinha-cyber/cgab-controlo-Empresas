@@ -1,0 +1,29 @@
+# CGAB – Controlo Contabilístico (Windows)
+
+Este pacote prepara a aplicação HTML existente para funcionar como programa Windows através do Electron.
+
+## O que faz
+- Abre a aplicação numa janela própria do Windows.
+- Não depende do GitHub Pages nem de um site publicado.
+- Mantém o armazenamento `localStorage` da aplicação no perfil local do utilizador Windows.
+- O GitHub Actions cria automaticamente um instalador `.exe` quando os ficheiros relevantes são atualizados na branch `main`.
+
+## Ficheiros a colocar na raiz do repositório
+- `index.html` (substituir o atual pela versão incluída neste pacote)
+- `main.cjs`
+- `package.json`
+- `.github/workflows/build-windows.yml` (manter esta estrutura de pastas)
+
+## Como obter o instalador
+Depois de guardar os ficheiros na branch `main`:
+1. Abrir o separador **Actions** no GitHub.
+2. Escolher **Criar instalador Windows**.
+3. Abrir a execução mais recente concluída com sucesso.
+4. Na secção **Artifacts**, descarregar `CGAB-Instalador-Windows`.
+5. Extrair o ZIP e executar o ficheiro Setup `.exe`.
+
+## Dados e cópias de segurança
+Os dados continuam locais neste computador. Esta versão não sincroniza dados entre computadores e não envia dados para o GitHub. Antes de usar dados reais de clientes, implementar e testar uma rotina de cópias de segurança e proteger o acesso ao Windows.
+
+## Nota
+O instalador é criado pelo GitHub Actions; este pacote não contém ainda o `.exe` compilado.
