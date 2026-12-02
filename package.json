@@ -1,6 +1,6 @@
 {
   "name": "cgab-controlo-contabilistico",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "CGAB Controlo Contabilístico - aplicação local Windows",
   "main": "main.cjs",
   "author": "CGAB",
@@ -19,9 +19,31 @@
   "build": {
     "appId": "pt.cgab.controlo",
     "productName": "CGAB Controlo Contabilístico",
-    "directories": { "output": "dist" },
-    "files": ["index.html", "main.cjs", "preload.cjs", "node_modules/**/*", "package.json"],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true }
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "main.cjs",
+      "preload.cjs",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }

@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
-contextBridge.exposeInMainWorld('cgabFiles', {
-  savePdf: (companyId, category, originalName, base64) => ipcRenderer.invoke('cgab:save-pdf', { companyId, category, originalName, base64 }),
+
+contextBridge.exposeInMainWorld('cgabFiles', Object.freeze({
+  savePdf: (companyId, category, originalName, dataUrl) =>
+    ipcRenderer.invoke('cgab:save-pdf', { companyId, category, originalName, base64: dataUrl }),
   openPdf: (documentId) => ipcRenderer.invoke('cgab:open-pdf', documentId),
-  readPdfText: (base64) => ipcRenderer.invoke('cgab:read-pdf-text', base64)
-});
+  readPdfText: (dataUrl) => ipcRenderer.invoke('cgab:read-pdf-text', dataUrl)
+}));

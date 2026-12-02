@@ -1,29 +1,29 @@
-# CGAB – Controlo Contabilístico (Windows)
+CGAB CONTROLO CONTABILISTICO - ATUALIZACAO 1.1.1
 
-Este pacote prepara a aplicação HTML existente para funcionar como programa Windows através do Electron.
+O QUE FOI CORRIGIDO
+- Leitura de cadernetas prediais com reconstrução de linhas do PDF.
+- Extração de distrito, concelho, freguesia, artigo, localização do prédio, VPT, área, descrição/afetação e ano de inscrição na matriz.
+- A morada do titular é apresentada num campo separado da localização do prédio.
+- Conversão de área em hectares para metros quadrados (1 ha = 10.000 m2).
+- Reforço da gravação dos PDFs na pasta local da aplicação e do índice usado para os voltar a abrir.
+- O workflow do GitHub também é acionado quando o preload.cjs é alterado.
 
-## O que faz
-- Abre a aplicação numa janela própria do Windows.
-- Não depende do GitHub Pages nem de um site publicado.
-- Mantém o armazenamento `localStorage` da aplicação no perfil local do utilizador Windows.
-- O GitHub Actions cria automaticamente um instalador `.exe` quando os ficheiros relevantes são atualizados na branch `main`.
+ANTES DE ATUALIZAR
+1. Feche o CGAB.
+2. Faça uma cópia da pasta %APPDATA%\CGAB Controlo Contabilistico.
+3. Guarde também uma cópia do repositório atual no GitHub (ou descarregue o ZIP atual).
 
-## Ficheiros a colocar na raiz do repositório
-- `index.html` (substituir o atual pela versão incluída neste pacote)
-- `main.cjs`
-- `package.json`
-- `.github/workflows/build-windows.yml` (manter esta estrutura de pastas)
+ATUALIZAR NO GITHUB
+1. Extraia este ZIP.
+2. No repositório GitHub, substitua os ficheiros com o mesmo nome pelos ficheiros desta pasta.
+3. Inclua também a pasta .github/workflows.
+4. Faça Commit changes na branch main.
+5. Aguarde que a execução Criar instalador Windows termine a verde.
+6. Descarregue o artefacto CGAB-Instalador-Windows, extraia o ZIP e execute o instalador .exe.
 
-## Como obter o instalador
-Depois de guardar os ficheiros na branch `main`:
-1. Abrir o separador **Actions** no GitHub.
-2. Escolher **Criar instalador Windows**.
-3. Abrir a execução mais recente concluída com sucesso.
-4. Na secção **Artifacts**, descarregar `CGAB-Instalador-Windows`.
-5. Extrair o ZIP e executar o ficheiro Setup `.exe`.
-
-## Dados e cópias de segurança
-Os dados continuam locais neste computador. Esta versão não sincroniza dados entre computadores e não envia dados para o GitHub. Antes de usar dados reais de clientes, implementar e testar uma rotina de cópias de segurança e proteger o acesso ao Windows.
-
-## Nota
-O instalador é criado pelo GitHub Actions; este pacote não contém ainda o `.exe` compilado.
+IMPORTANTE
+- Não apague a pasta de dados em %APPDATA%.
+- A aplicação mantém o mesmo appId e a mesma pasta userData, para preservar os dados locais existentes.
+- A extração automática funciona em PDFs com texto selecionável. PDFs que sejam apenas imagens necessitam de OCR, que não está incluído nesta versão.
+- Os campos extraídos devem ser sempre confirmados antes de guardar.
+- A caderneta de teste fornecida foi usada para validar os valores extraídos: Braga, Barcelos, União das Freguesias de Viatodos, Grimancelos, Minhotães e Monte de Fralães, artigo 305, localização Veiga, VPT 160,47 EUR, área 3.000 m2 e descrição Campo da Veiga-Cultura e Ramada.
