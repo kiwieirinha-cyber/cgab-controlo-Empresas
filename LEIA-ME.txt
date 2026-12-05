@@ -1,4 +1,4 @@
-CGAB CONTROLO CONTABILISTICO - ATUALIZACAO 1.1.3
+CGAB CONTROLO CONTABILISTICO - ATUALIZACAO 1.1.4
 
 MELHORIAS INCLUIDAS
 1. Documentacao permanente por empresa
@@ -37,3 +37,6 @@ IMPORTANTE
 - Nao apague a pasta de dados em %APPDATA%.
 - A aplicacao mantem o mesmo appId e a mesma pasta userData, para preservar os dados locais.
 - A atualizacao nao exige apagar nem reinstalar os dados.
+
+
+Versão 1.1.4 — Enquadramento completo na ficha da empresa: atividade, CAE/código CIRS, data de início, identificação do Contabilista Certificado e enquadramento na Segurança Social. Mantém a documentação permanente em PDF e o histórico de versões.
