@@ -40,3 +40,7 @@ IMPORTANTE
 
 
 Versão 1.1.4 — Enquadramento completo na ficha da empresa: atividade, CAE/código CIRS, data de início, identificação do Contabilista Certificado e enquadramento na Segurança Social. Mantém a documentação permanente em PDF e o histórico de versões.
+
+
+VERSÃO 1.1.5 — DOSSIER FISCAL
+Foi acrescentado um separador Dossier Fiscal na ficha de cada empresa, com exercícios de 2020 a 2026, checklist documental, aplicabilidade por documento, carregamento de PDFs em armazenamento local, criação de exercícios futuros copiando apenas a aplicabilidade e possibilidade de acrescentar tipos de documentos.
