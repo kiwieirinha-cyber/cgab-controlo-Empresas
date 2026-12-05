@@ -225,13 +225,13 @@ if(tab==='notas')el.innerHTML=`<div class="panel"><h3>Notas internas</h3><p>${es
 const DOSSIER_YEARS=[2020,2021,2022,2023,2024,2025,2026];
 const DOSSIER_COMMON=[
  'Relatório de Gestão','Balanço','Demonstração dos Resultados por Naturezas',
- 'Balancete de razão antes do apuramento','Balancete de razão após o apuramento',
- 'Balancete analítico antes do apuramento','Balancete analítico após o apuramento',
+ 'Balancete do Razão Antes do Apuramento de Resultados','Balancete do Razão Após o Apuramento de Resultados',
+ 'Balancete do Analítico Antes de Apuramento de Resultados','Balancete do Analítico Após o Apuramento de Resultados',
  'Anexo às demonstrações financeiras','Reconciliações bancárias','Inventário a 31 de dezembro'
 ];
 function dossierTemplate(c){
  const tax=String(c.tax||'').toLowerCase(), isIRS=tax.includes('irs')||String(c.regime||'').toLowerCase().includes('empresário')||String(c.regime||'').toLowerCase().includes('eni');
- const items=[...(isIRS?['Modelo 3 de IRS — Anexo C']:['Modelo 22 de IRC']),'IES / Declaração Anual',...DOSSIER_COMMON,
+ const items=[...(isIRS?['Modelo 3 de IRS — Anexo C']:['Modelo 22 de IRC','Nota de Liquidação de IRC']),'IES / Declaração Anual',...DOSSIER_COMMON,
  'Mapa de depreciações e amortizações','Mapa de mais-valias e menos-valias fiscais',
  'Mapa de provisões e perdas por imparidade','Memória do apuramento do lucro tributável','SAF-T (PT) da contabilidade'];
  return items.map((name,i)=>({id:'d'+i,name,applicable:true,status:'Em falta',files:[]}));
@@ -244,8 +244,18 @@ function renderFiscalDossier(cid,selectedYear){
  const c=companies.find(x=>x.id===cid),el=$('#company-tab');if(!c||!el)return;ensureDossier(c);save();
  const years=Object.keys(c.fiscalDossier).map(Number).sort((a,b)=>a-b),year=Number(selectedYear||c.dossierYear||years[years.length-1]||2026);c.dossierYear=year;
  const data=c.fiscalDossier[year],items=data.items||[];
+ const dossierNameMigrations={
+  'Balancete de razão antes do apuramento':'Balancete do Razão Antes do Apuramento de Resultados',
+  'Balancete de razão após o apuramento':'Balancete do Razão Após o Apuramento de Resultados',
+  'Balancete analítico antes do apuramento':'Balancete do Analítico Antes de Apuramento de Resultados',
+  'Balancete analítico após o apuramento':'Balancete do Analítico Após o Apuramento de Resultados'
+ };
+ let dossierNamesChanged=false;items.forEach(it=>{if(dossierNameMigrations[it.name]){it.name=dossierNameMigrations[it.name];dossierNamesChanged=true}});
+ const taxContext=String(c.tax||'').toLowerCase(),irsContext=taxContext.includes('irs')||String(c.regime||'').toLowerCase().includes('empresário')||String(c.regime||'').toLowerCase().includes('eni');
+ if(!irsContext&&!items.some(it=>String(it.name||'').trim().toLocaleLowerCase('pt-PT')==='nota de liquidação de irc')){items.splice(1,0,{id:uid(),name:'Nota de Liquidação de IRC',applicable:true,status:'Em falta',files:[]});dossierNamesChanged=true}
+ if(dossierNamesChanged)save();
  const applicable=items.filter(x=>x.applicable!==false),loaded=applicable.filter(x=>x.files?.length),missing=applicable.filter(x=>!x.files?.length);
- el.innerHTML=`<div class="panel"><div class="toolbar"><div><h3>Dossier Fiscal · ${esc(c.name)}</h3><span style="font-size:12px;color:var(--muted)">Arquivo anual de documentos fiscais e contabilísticos</span></div><div style="display:flex;gap:8px;align-items:center"><select id="dossier-year" onchange="renderFiscalDossier('${cid}',this.value)">${years.map(y=>`<option value="${y}" ${y===year?'selected':''}>Exercício ${y}</option>`).join('')}</select><button class="btn" onclick="createDossierYear('${cid}')">+ Novo exercício</button></div></div><div class="detail-grid"><div><b>${applicable.length}</b><div>Documentos aplicáveis</div></div><div><b>${loaded.length}</b><div>Com ficheiro</div></div><div><b>${missing.length}</b><div>Em falta</div></div><div><b>${items.filter(x=>x.applicable===false).length}</b><div>Não aplicáveis</div></div></div><p style="font-size:12px;color:var(--muted)">A criação de um exercício novo copia apenas as definições de aplicabilidade do exercício anterior, não copia PDFs.</p></div><div class="panel"><div class="toolbar"><h3>Documentos do exercício ${year}</h3><button class="btn secondary" onclick="addDossierItem('${cid}',${year})">+ Novo tipo de documento</button></div><div class="table-wrap"><table><thead><tr><th>Documento</th><th>Aplicabilidade</th><th>Estado</th><th>Ficheiros</th><th>Ações</th></tr></thead><tbody>${items.map((it,i)=>`<tr><td>${esc(it.name)}</td><td><select onchange="setDossierApplicability('${cid}',${year},${i},this.value)"><option value="yes" ${it.applicable!==false?'selected':''}>Aplicável</option><option value="no" ${it.applicable===false?'selected':''}>Não aplicável</option></select></td><td>${it.applicable===false?'<span class="status archived">Não aplicável</span>':it.files?.length?'<span class="status done">Carregado</span>':'<span class="status pending">Em falta</span>'}</td><td>${(it.files||[]).map((f,j)=>`<div><button class="btn secondary small" onclick="openStoredPdf('${f.fileId}')">${esc(f.fileName||'Abrir PDF')}</button> <small>${esc(f.date||'')}</small></div>`).join('')||'—'}</td><td><button class="btn secondary small" onclick="uploadDossierPdf('${cid}',${year},${i})">+ PDF</button></td></tr>`).join('')}</tbody></table></div></div>`;
+ el.innerHTML=`<div class="panel"><div class="toolbar"><div><h3>Dossier Fiscal · ${esc(c.name)}</h3><span style="font-size:12px;color:var(--muted)">Arquivo anual de documentos fiscais e contabilísticos</span></div><div style="display:flex;gap:8px;align-items:center"><select id="dossier-year" onchange="renderFiscalDossier('${cid}',this.value)">${years.map(y=>`<option value="${y}" ${y===year?'selected':''}>Exercício ${y}</option>`).join('')}</select><button class="btn" onclick="createDossierYear('${cid}')">+ Novo exercício</button></div></div><div class="detail-grid"><div><b>${applicable.length}</b><div>Documentos aplicáveis</div></div><div><b>${loaded.length}</b><div>Com ficheiro</div></div><div><b>${missing.length}</b><div>Em falta</div></div><div><b>${items.filter(x=>x.applicable===false).length}</b><div>Não aplicáveis</div></div></div><p style="font-size:12px;color:var(--muted)">A criação de um exercício novo copia apenas as definições de aplicabilidade do exercício anterior, não copia PDFs.</p></div><div class="panel"><div class="toolbar"><h3>Documentos do exercício ${year}</h3><button class="btn secondary" onclick="addDossierItem('${cid}',${year})">+ Novo tipo de documento</button></div><div class="table-wrap"><table><thead><tr><th>Documento</th><th>Aplicabilidade</th><th>Estado</th><th>Ficheiros</th><th>Ações</th></tr></thead><tbody>${items.map((it,i)=>`<tr><td>${esc(it.name)}</td><td><select onchange="setDossierApplicability('${cid}',${year},${i},this.value)"><option value="yes" ${it.applicable!==false?'selected':''}>Aplicável</option><option value="no" ${it.applicable===false?'selected':''}>Não aplicável</option></select></td><td>${it.applicable===false?'<span class="status archived">Não aplicável</span>':it.files?.length?'<span class="status done">Carregado</span>':'<span class="status pending">Em falta</span>'}</td><td>${(it.files||[]).map((f,j)=>`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0"><button class="btn secondary small" onclick="openStoredPdf('${f.fileId}')">${esc(f.fileName||'Abrir PDF')}</button> <small>${esc(f.date||'')}</small> <button class="btn small" style="background:#fdeaea;color:#a52b2b" onclick="deleteDossierPdf('${cid}',${year},${i},${j})">Apagar</button></div>`).join('')||'—'}</td><td><button class="btn secondary small" onclick="uploadDossierPdf('${cid}',${year},${i})">+ PDF</button></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function setDossierApplicability(cid,year,index,value){const c=companies.find(x=>x.id===cid);if(!c)return;c.fiscalDossier[year].items[index].applicable=value==='yes';save();renderFiscalDossier(cid,year)}
 function createDossierYear(cid){
@@ -253,11 +263,34 @@ function createDossierYear(cid){
  const prev=c.fiscalDossier[last];c.fiscalDossier[next]={items:prev.items.map((it,i)=>({id:it.id||'d'+i,name:it.name,applicable:it.applicable!==false,status:'Em falta',files:[]}))};save();renderFiscalDossier(cid,next);
 }
 function addDossierItem(cid,year){
- const name=prompt('Nome do novo tipo de documento:');if(!name||!name.trim())return;const c=companies.find(x=>x.id===cid);if(!c)return;c.fiscalDossier[year].items.push({id:uid(),name:name.trim(),applicable:true,status:'Em falta',files:[]});save();renderFiscalDossier(cid,year);
+ const c=companies.find(x=>x.id===cid);if(!c)return;
+ if(!c.fiscalDossier||!c.fiscalDossier[year])ensureDossier(c);
+ $('#modal-title').textContent='Adicionar tipo de documento';
+ $('#modal-body').innerHTML=`<div class="form-grid"><label class="full">Nome do documento<input id="dossier-new-name" type="text" maxlength=120 placeholder="Ex.: Mapa de depreciações" autocomplete="off"></label><label class="full">Aplicabilidade<select id="dossier-new-applicable"><option value="yes">Aplicável</option><option value="no">Não aplicável</option></select></label></div><div class="notice">O novo tipo ficará associado apenas ao exercício ${year} desta empresa. Poderás anexar um ou mais PDFs depois de o guardar.</div>`;
+ $('#modal').classList.add('open');
+ const saveButton=$('#save-modal');saveButton.textContent='Guardar tipo';
+ saveButton.onclick=()=>{
+  const input=$('#dossier-new-name'),name=input?.value.trim();
+  if(!name){alert('Indica o nome do documento.');input?.focus();return}
+  const items=c.fiscalDossier[year].items||[];
+  if(items.some(it=>String(it.name||'').trim().toLocaleLowerCase('pt-PT')===name.toLocaleLowerCase('pt-PT'))){alert('Já existe um documento com esse nome neste exercício.');input?.focus();return}
+  items.push({id:uid(),name,applicable:$('#dossier-new-applicable').value==='yes',status:'Em falta',files:[]});
+  c.fiscalDossier[year].items=items;save();closeModal();saveButton.textContent='Guardar';renderFiscalDossier(cid,year);
+ };
+ setTimeout(()=>$('#dossier-new-name')?.focus(),50);
 }
 async function uploadDossierPdf(cid,year,index){
  const c=companies.find(x=>x.id===cid),it=c?.fiscalDossier?.[year]?.items?.[index];if(!it)return;
  const picker=document.createElement('input');picker.type='file';picker.accept='application/pdf,.pdf';picker.onchange=async()=>{const file=picker.files?.[0];if(!file)return;if(file.size>25*1024*1024){alert('O PDF não pode ultrapassar 25 MB.');return}try{const saved=await savePdfLocally(cid,'dossier-fiscal-'+year,file);it.files.push({fileId:saved.id,fileName:saved.name||file.name,date:todayISO(),createdAt:new Date().toISOString()});it.status='Carregado';save();renderFiscalDossier(cid,year)}catch(e){alert('Não foi possível guardar o PDF: '+e.message)}};picker.click();
+}
+
+async function deleteDossierPdf(cid,year,index,fileIndex){
+ const c=companies.find(x=>x.id===cid),it=c?.fiscalDossier?.[year]?.items?.[index],file=it?.files?.[fileIndex];if(!file)return;
+ if(!confirm(`Queres apagar o PDF «${file.fileName||'documento'}»? Esta operação remove o ficheiro local e não pode ser desfeita.`))return;
+ try{
+  if(file.fileId&&window.cgabFiles?.deletePdf)await window.cgabFiles.deletePdf(file.fileId);
+  it.files.splice(fileIndex,1);it.status=it.files.length?'Carregado':'Em falta';save();renderFiscalDossier(cid,year);
+ }catch(e){alert('Não foi possível apagar o PDF: '+e.message)}
 }
 
 // Gestão de imóveis e arquivo PDF local

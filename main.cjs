@@ -77,6 +77,29 @@ ipcMain.handle('cgab:open-pdf', async (_event, id) => {
   return true;
 });
 
+ipcMain.handle('cgab:delete-pdf', async (_event, id) => {
+  const key = String(id || '');
+  const file = documents.get(key);
+  if (!file) throw new Error('Documento não encontrado no armazenamento local.');
+  const resolved = path.resolve(file);
+  const root = path.resolve(documentsRoot) + path.sep;
+  if (!resolved.startsWith(root)) throw new Error('Localização de documento inválida.');
+  documents.delete(key);
+  try {
+    await saveRegistry();
+  } catch (error) {
+    documents.set(key, file);
+    throw new Error('Não foi possível atualizar o índice dos documentos. ' + error.message);
+  }
+  try { await fs.rm(resolved, { force: true }); }
+  catch (error) {
+    documents.set(key, file);
+    await saveRegistry();
+    throw new Error('Não foi possível apagar o ficheiro local. ' + error.message);
+  }
+  return true;
+});
+
 ipcMain.handle('cgab:read-pdf-text', async (_event, dataUrl) => {
   decodePdf(dataUrl);
   return true;
