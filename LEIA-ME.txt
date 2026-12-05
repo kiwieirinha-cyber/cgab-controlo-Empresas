@@ -1,27 +1,22 @@
-CGAB CONTROLO CONTABILISTICO - ATUALIZACAO 1.1.2
+CGAB CONTROLO CONTABILISTICO - ATUALIZACAO 1.1.3
 
 MELHORIAS INCLUIDAS
-1. Calendario fiscal
-- Novo filtro de estado: Todos os estados, Cumpridas e A cumprir.
-- Os filtros de empresa, tipo, pesquisa e estado funcionam em conjunto.
-- As obrigacoes concluidas continuam guardadas e podem ser consultadas.
+1. Documentacao permanente por empresa
+- Nova area no separador Resumo de cada empresa.
+- Permite adicionar documentos PDF de identificacao e enquadramento fiscal, contabilistico, IVA e Seguranca Social.
+- Permite indicar o tipo de documento, a data e observacoes.
+- O tipo de documento pode ser escolhido da lista ou escrito livremente.
+- Os PDFs sao guardados localmente na pasta de documentos do CGAB.
+- Permite abrir os documentos diretamente no leitor de PDF do Windows.
+- Permite substituir um documento: a versao anterior fica preservada no historico.
+- Permite arquivar documentos sem apagar o PDF.
+- A documentacao permanente fica associada a empresa e nao tem de ser repetida nos dossiers fiscais anuais.
 
-2. Comprovativos PDF das obrigacoes
-- Os novos comprovativos sao guardados na pasta local de documentos do CGAB.
-- O calendario apresenta um botao para abrir o PDF.
-- Os comprovativos antigos que estavam guardados dentro dos dados da aplicacao sao migrados para a pasta local na primeira abertura.
-- O PDF abre com o leitor de PDF instalado no Windows.
-
-3. Gestao de IMI
-- O campo do valor foi clarificado para indicar o total anual, nunca o valor de uma prestacao.
-- Antes de criar as obrigacoes, e apresentada uma simulacao do numero e valor das prestacoes.
-- Para 524,61 EUR, a simulacao apresenta 3 prestacoes de 174,87 EUR.
-- O registo guarda o total anual e a identificacao dos imoveis existentes na ficha da empresa.
-- Impede a importacao duplicada de IMI para a mesma empresa e ano.
-- A liquidacao original continua guardada localmente e acessivel.
-
-NOTA SOBRE O IMI
-A simulacao usa os escaloes de numero de prestacoes ja definidos no projeto. As datas apresentadas sao propostas e devem ser confirmadas com a nota de cobranca da AT antes de concluir a importacao. A leitura automatica dos campos da liquidacao da AT ainda depende de receber um PDF de exemplo; nesta versao o valor total e o ano sao confirmados/preenchidos pelo utilizador.
+2. Compatibilidade e preservacao de dados
+- Mantem o mesmo appId e a mesma pasta local de dados.
+- Os registos da documentacao permanente ficam na ficha da empresa.
+- As copias de seguranca existentes continuam a incluir os dados das empresas e a pasta de documentos PDF.
+- As restantes funcionalidades da versao 1.1.2 foram preservadas.
 
 ANTES DE ATUALIZAR
 1. Feche o CGAB.
