@@ -1,29 +1,44 @@
-CGAB CONTROLO CONTABILISTICO - ATUALIZACAO 1.1.1
+CGAB CONTROLO CONTABILISTICO - ATUALIZACAO 1.1.2
 
-O QUE FOI CORRIGIDO
-- Leitura de cadernetas prediais com reconstrução de linhas do PDF.
-- Extração de distrito, concelho, freguesia, artigo, localização do prédio, VPT, área, descrição/afetação e ano de inscrição na matriz.
-- A morada do titular é apresentada num campo separado da localização do prédio.
-- Conversão de área em hectares para metros quadrados (1 ha = 10.000 m2).
-- Reforço da gravação dos PDFs na pasta local da aplicação e do índice usado para os voltar a abrir.
-- O workflow do GitHub também é acionado quando o preload.cjs é alterado.
+MELHORIAS INCLUIDAS
+1. Calendario fiscal
+- Novo filtro de estado: Todos os estados, Cumpridas e A cumprir.
+- Os filtros de empresa, tipo, pesquisa e estado funcionam em conjunto.
+- As obrigacoes concluidas continuam guardadas e podem ser consultadas.
+
+2. Comprovativos PDF das obrigacoes
+- Os novos comprovativos sao guardados na pasta local de documentos do CGAB.
+- O calendario apresenta um botao para abrir o PDF.
+- Os comprovativos antigos que estavam guardados dentro dos dados da aplicacao sao migrados para a pasta local na primeira abertura.
+- O PDF abre com o leitor de PDF instalado no Windows.
+
+3. Gestao de IMI
+- O campo do valor foi clarificado para indicar o total anual, nunca o valor de uma prestacao.
+- Antes de criar as obrigacoes, e apresentada uma simulacao do numero e valor das prestacoes.
+- Para 524,61 EUR, a simulacao apresenta 3 prestacoes de 174,87 EUR.
+- O registo guarda o total anual e a identificacao dos imoveis existentes na ficha da empresa.
+- Impede a importacao duplicada de IMI para a mesma empresa e ano.
+- A liquidacao original continua guardada localmente e acessivel.
+
+NOTA SOBRE O IMI
+A simulacao usa os escaloes de numero de prestacoes ja definidos no projeto. As datas apresentadas sao propostas e devem ser confirmadas com a nota de cobranca da AT antes de concluir a importacao. A leitura automatica dos campos da liquidacao da AT ainda depende de receber um PDF de exemplo; nesta versao o valor total e o ano sao confirmados/preenchidos pelo utilizador.
 
 ANTES DE ATUALIZAR
 1. Feche o CGAB.
-2. Faça uma cópia da pasta %APPDATA%\CGAB Controlo Contabilistico.
-3. Guarde também uma cópia do repositório atual no GitHub (ou descarregue o ZIP atual).
+2. Faca uma copia de seguranca pela funcionalidade Copias de seguranca.
+3. Como precaucao adicional, copie a pasta:
+   %APPDATA%\CGAB Controlo Contabilistico
+4. Descarregue e guarde tambem uma copia do repositorio atual.
 
 ATUALIZAR NO GITHUB
 1. Extraia este ZIP.
-2. No repositório GitHub, substitua os ficheiros com o mesmo nome pelos ficheiros desta pasta.
-3. Inclua também a pasta .github/workflows.
-4. Faça Commit changes na branch main.
-5. Aguarde que a execução Criar instalador Windows termine a verde.
-6. Descarregue o artefacto CGAB-Instalador-Windows, extraia o ZIP e execute o instalador .exe.
+2. No repositorio GitHub, substitua os ficheiros com o mesmo nome pelos ficheiros desta pasta.
+3. Inclua a pasta .github/workflows.
+4. Faca Commit changes na branch main.
+5. Aguarde que a execucao Criar instalador Windows termine a verde.
+6. Descarregue o artefacto CGAB-Instalador-Windows, extraia o ZIP e execute o instalador EXE.
 
 IMPORTANTE
-- Não apague a pasta de dados em %APPDATA%.
-- A aplicação mantém o mesmo appId e a mesma pasta userData, para preservar os dados locais existentes.
-- A extração automática funciona em PDFs com texto selecionável. PDFs que sejam apenas imagens necessitam de OCR, que não está incluído nesta versão.
-- Os campos extraídos devem ser sempre confirmados antes de guardar.
-- A caderneta de teste fornecida foi usada para validar os valores extraídos: Braga, Barcelos, União das Freguesias de Viatodos, Grimancelos, Minhotães e Monte de Fralães, artigo 305, localização Veiga, VPT 160,47 EUR, área 3.000 m2 e descrição Campo da Veiga-Cultura e Ramada.
+- Nao apague a pasta de dados em %APPDATA%.
+- A aplicacao mantem o mesmo appId e a mesma pasta userData, para preservar os dados locais.
+- A atualizacao nao exige apagar nem reinstalar os dados.
