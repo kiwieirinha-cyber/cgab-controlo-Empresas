@@ -92,6 +92,22 @@ function createWindow() {
     }
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
+    // Janela em branco criada pela própria aplicação para preparar a listagem de empresas para impressão.
+    if (url === 'about:blank') {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 1100,
+          height: 800,
+          autoHideMenuBar: true,
+          webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: true
+          }
+        }
+      };
+    }
     try {
       const target = new URL(url);
       if (target.protocol === 'https:' && target.hostname === 'www.portaldasfinancas.gov.pt') shell.openExternal(target.href);
