@@ -26,7 +26,7 @@ input,select,textarea{padding:10px;border:1px solid var(--border);border-radius:
 </head>
 <body>
 <div class="layout"><aside class="sidebar"><div class="logo">CGAB<small>CONTROLO CONTABILÍSTICO</small></div><div class="menu-title">GESTÃO DO GABINETE</div>
-<button class="nav active" data-page="dashboard">▦ &nbsp; Dashboard</button><button class="nav" data-page="empresas">▣ &nbsp; Empresas</button><button class="nav" data-page="mensal">☷ &nbsp; Controlo mensal</button><button class="nav" data-page="calendario">▤ &nbsp; Calendário fiscal</button><button class="nav" data-page="fiscal">€ &nbsp; Situação fiscal – AT</button></aside>
+<button class="nav active" data-page="dashboard">▦ &nbsp; Dashboard</button><button class="nav" data-page="empresas">▣ &nbsp; Empresas</button><button class="nav" data-page="mensal">☷ &nbsp; Controlo mensal</button><button class="nav" data-page="calendario">▤ &nbsp; Calendário fiscal</button><button class="nav" data-page="fiscal">€ &nbsp; Situação fiscal – AT</button><button class="nav" data-page="backups">▣ &nbsp; Cópias de segurança</button></aside>
 <main class="main"><header class="topbar"><strong>CGAB | Gestão do Gabinete</strong><span id="today"></span></header><div class="content" id="content"></div></main></div>
 <div class="modal" id="modal"><div class="modal-box"><h3 id="modal-title"></h3><div id="modal-body"></div><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Cancelar</button><button class="btn" id="save-modal">Guardar</button></div></div></div>
 <script>
@@ -44,7 +44,7 @@ function card(l,v,c=''){return `<div class="card"><div class="card-label">${l}</
 function status(s,d){if(s==='Concluído'||s==='Cumprida')return '<span class="status done">Concluída</span>';if(s==='Em preparação')return '<span class="status progressing">Em preparação</span>';return d&&d<todayISO()?'<span class="status late">Em atraso</span>':'<span class="status">Não iniciado</span>'}
 function daysLeft(due){const a=new Date(todayISO()+'T00:00:00'),b=new Date(due+'T00:00:00');return Math.ceil((b-a)/86400000)}
 function countdown(due,done){if(done)return '<span class="countdown">Concluída</span>';let ms=new Date(due+'T23:59:59').getTime()-Date.now();if(ms<0)return '<span class="countdown danger">Prazo ultrapassado</span>';let days=Math.floor(ms/86400000),hours=Math.floor(ms%86400000/3600000),mins=Math.floor(ms%3600000/60000);let cls=days<5?'danger':days<=10?'warn':'';return `<span class="countdown ${cls}">${days} dias, ${hours} h e ${mins} min</span>`}
-function setPage(p){currentCompany=null;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));({dashboard,empresas:empresaPage,mensal:monthlyPage,calendario:calendarPage,fiscal:fiscalPage}[p]||dashboard)()}
+function setPage(p){currentCompany=null;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));({dashboard,empresas:empresaPage,mensal:monthlyPage,calendario:calendarPage,fiscal:fiscalPage,backups:backupPage}[p]||dashboard)()}
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
 $('#today').textContent=today.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function upcoming(list){return [...list].filter(o=>o.status!=='Cumprida').sort((a,b)=>a.due.localeCompare(b.due))}
@@ -383,9 +383,21 @@ try{save()}catch(e){fiscalConsultations.pop();alert('Não foi possível guardar.
 };
 }
 function closeModal(){$('#modal').classList.remove('open')}
+function backupSnapshot(){const data={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);data[key]=localStorage.getItem(key)}return data}
+function backupPage(){
+$('#content').innerHTML=title('Cópias de segurança','Proteção dos dados das empresas, histórico fiscal e documentos do CGAB')+`
+<div class="cards">${card('Última cópia','—','blue')}${card('Cópias automáticas','Até 10','green')}${card('Documentos incluídos','PDFs e anexos','blue')}${card('Recuperação','Disponível','green')}</div>
+<div class="panel"><h3>Criar cópia de segurança</h3><p style="font-size:13px;color:#66758a;line-height:1.6">A cópia inclui todos os dados guardados pelo programa, empresas, obrigações, histórico fiscal, imóveis, configurações e os PDFs guardados na pasta local do CGAB.</p><div class="toolbar" style="justify-content:flex-start"><button class="btn" onclick="createManualBackup()">Criar cópia agora</button><button class="btn secondary" onclick="refreshBackupList()">Atualizar lista</button></div><div class="notice">A cópia manual permite escolher o destino. Recomendamos escolher também um disco externo ou uma pen USB. As cópias automáticas ficam no computador e são limitadas às 10 mais recentes.</div><div id="backup-status" style="font-size:13px;color:#66758a">A preparar informação das cópias…</div></div>
+<div class="panel"><div class="toolbar"><h3 style="margin:0">Cópias automáticas disponíveis</h3><button class="btn secondary small" onclick="restoreBackup()">Restaurar uma cópia</button></div><div id="backup-list" class="empty">A carregar…</div></div>`;refreshBackupList();}
+async function createManualBackup(){try{const result=await window.cgabFiles.createBackup(backupSnapshot(),'manual');if(result.canceled)return;$('#backup-status').innerHTML='<span class="green"><b>Cópia criada com sucesso.</b></span><br>'+esc(result.path)+'<br><span style="font-size:11px">Guarde esta pasta num disco externo para proteção adicional.</span>';refreshBackupList()}catch(e){alert('Não foi possível criar a cópia: '+e.message)}}
+async function refreshBackupList(){const el=$('#backup-list');if(!el)return;try{const list=await window.cgabFiles.listBackups();if(!list.length){el.innerHTML='<div class="empty">Ainda não existem cópias automáticas. Será criada uma cópia quando o programa iniciar, se ainda não existir uma cópia de hoje.</div>';return}el.innerHTML='<div class="table-wrap"><table><thead><tr><th>Data e hora</th><th>Tipo</th><th>Pasta</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+new Date(x.createdAt).toLocaleString('pt-PT')+'</td><td>'+(x.kind==='automatic'?'Automática':x.kind==='antes-restauro'?'Antes de restauro':'Manual')+'</td><td style="font-size:11px;word-break:break-all">'+esc(x.path)+'</td></tr>').join('')+'</tbody></table></div>'}catch(e){el.textContent='Não foi possível consultar as cópias: '+e.message}}
+async function createAutomaticBackupIfNeeded(){try{if(!window.cgabFiles?.createBackup)return;const list=await window.cgabFiles.listBackups();const today=todayISO();const exists=list.some(x=>x.kind==='automatic'&&String(x.createdAt||'').slice(0,10)===today);if(!exists)await window.cgabFiles.createBackup(backupSnapshot(),'automatic')}catch(e){console.error('Cópia automática CGAB:',e)}}
+async function restoreBackup(){if(!confirm('Atenção: restaurar uma cópia substitui os dados atuais do CGAB. Antes disso, o programa criará uma cópia de segurança do estado atual. Queres continuar?'))return;try{const result=await window.cgabFiles.restoreBackup(backupSnapshot());if(result.canceled)return;localStorage.clear();for(const [key,value] of Object.entries(result.snapshot||{})){if(typeof value==='string')localStorage.setItem(key,value)}alert('Cópia restaurada com sucesso. O CGAB vai reiniciar para carregar os dados recuperados.');location.reload()}catch(e){alert('Não foi possível restaurar a cópia: '+e.message)}}
+
 save();
 savePropertyData();
 dashboard();
+setTimeout(createAutomaticBackupIfNeeded,1500);
 </script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script type="module">
 import * as pdfjsLib from './node_modules/pdfjs-dist/build/pdf.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc = './node_modules/pdfjs-dist/build/pdf.worker.mjs';

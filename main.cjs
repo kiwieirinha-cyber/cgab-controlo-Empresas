@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const crypto = require('node:crypto');
@@ -7,6 +7,8 @@ app.setName('CGAB Controlo Contabilístico');
 const documents = new Map();
 let documentsRoot;
 let registryFile;
+let backupsRoot;
+let mainWindow;
 
 function safePart(value) {
   return String(value || 'sem-identificacao').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || 'sem-identificacao';
@@ -80,6 +82,94 @@ ipcMain.handle('cgab:read-pdf-text', async (_event, dataUrl) => {
   return true;
 });
 
+
+function timestampForName(date = new Date()) {
+  const p = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${p(date.getMonth()+1)}-${p(date.getDate())}_${p(date.getHours())}-${p(date.getMinutes())}-${p(date.getSeconds())}`;
+}
+async function copyIfExists(source, destination) {
+  try { await fs.access(source); } catch (e) { if (e.code === 'ENOENT') return false; throw e; }
+  await fs.rm(destination, { recursive: true, force: true });
+  await fs.cp(source, destination, { recursive: true });
+  return true;
+}
+async function writeBackupFolder(folder, snapshot, kind) {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) throw new Error('Não foram recebidos os dados da aplicação.');
+  await fs.mkdir(folder, { recursive: true });
+  await fs.writeFile(path.join(folder, 'dados-aplicacao.json'), JSON.stringify(snapshot, null, 2), 'utf8');
+  await copyIfExists(documentsRoot, path.join(folder, 'Documentos'));
+  await copyIfExists(registryFile, path.join(folder, 'documentos-index.json'));
+  const manifest = { app: 'CGAB Controlo Contabilístico', formatVersion: 1, createdAt: new Date().toISOString(), kind, includes: ['dados-aplicacao.json', 'Documentos', 'documentos-index.json'] };
+  await fs.writeFile(path.join(folder, 'cgab-backup.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  return manifest;
+}
+async function pruneAutomaticBackups() {
+  await fs.mkdir(backupsRoot, { recursive: true });
+  const entries = await fs.readdir(backupsRoot, { withFileTypes: true });
+  const folders = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !entry.name.startsWith('Automatica_')) continue;
+    const full = path.join(backupsRoot, entry.name);
+    try { const stat = await fs.stat(full); folders.push({ full, mtime: stat.mtimeMs }); } catch {}
+  }
+  folders.sort((a,b) => b.mtime-a.mtime);
+  for (const old of folders.slice(10)) await fs.rm(old.full, { recursive: true, force: true });
+}
+ipcMain.handle('cgab:backup-create', async (event, data) => {
+  try {
+    const mode = data?.mode === 'automatic' ? 'automatic' : 'manual';
+    let parent = backupsRoot;
+    if (mode === 'manual') {
+      const choice = await dialog.showOpenDialog(mainWindow, { title: 'Escolher destino da cópia de segurança', properties: ['openDirectory', 'createDirectory'] });
+      if (choice.canceled || !choice.filePaths?.[0]) return { canceled: true };
+      parent = choice.filePaths[0];
+    }
+    await fs.mkdir(parent, { recursive: true });
+    const name = `${mode === 'automatic' ? 'Automatica' : 'CGAB_Backup'}_${timestampForName()}`;
+    const folder = path.join(parent, name);
+    const manifest = await writeBackupFolder(folder, data.snapshot, mode);
+    if (mode === 'automatic') await pruneAutomaticBackups();
+    return { canceled: false, name, path: folder, createdAt: manifest.createdAt, mode };
+  } catch (error) {
+    console.error('Erro na cópia de segurança:', error);
+    throw new Error('Não foi possível criar a cópia de segurança. ' + error.message);
+  }
+});
+ipcMain.handle('cgab:backup-list', async () => {
+  await fs.mkdir(backupsRoot, { recursive: true });
+  const entries = await fs.readdir(backupsRoot, { withFileTypes: true });
+  const list = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const folder = path.join(backupsRoot, entry.name);
+    try { const manifest = JSON.parse(await fs.readFile(path.join(folder, 'cgab-backup.json'), 'utf8')); list.push({ name: entry.name, path: folder, createdAt: manifest.createdAt, kind: manifest.kind }); } catch {}
+  }
+  return list.sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+});
+ipcMain.handle('cgab:backup-restore', async (event, snapshot) => {
+  try {
+    const choice = await dialog.showOpenDialog(mainWindow, { title: 'Selecionar a pasta da cópia de segurança CGAB', properties: ['openDirectory'] });
+    if (choice.canceled || !choice.filePaths?.[0]) return { canceled: true };
+    const source = choice.filePaths[0];
+    const manifest = JSON.parse(await fs.readFile(path.join(source, 'cgab-backup.json'), 'utf8'));
+    if (manifest.app !== 'CGAB Controlo Contabilístico' || manifest.formatVersion !== 1) throw new Error('A pasta selecionada não é uma cópia de segurança CGAB reconhecida.');
+    const restoredData = JSON.parse(await fs.readFile(path.join(source, 'dados-aplicacao.json'), 'utf8'));
+    if (!restoredData || typeof restoredData !== 'object' || Array.isArray(restoredData)) throw new Error('O ficheiro de dados da cópia não é válido.');
+    // Criar uma cópia de segurança interna do estado atual antes de restaurar.
+    const safety = path.join(backupsRoot, `Antes_Restauro_${timestampForName()}`);
+    await writeBackupFolder(safety, snapshot || {}, 'antes-restauro');
+    await fs.mkdir(documentsRoot, { recursive: true });
+    await copyIfExists(path.join(source, 'Documentos'), documentsRoot);
+    const sourceRegistry = path.join(source, 'documentos-index.json');
+    if (await copyIfExists(sourceRegistry, registryFile)) await loadRegistry();
+    else { documents.clear(); await saveRegistry(); }
+    return { canceled: false, snapshot: restoredData, restoredFrom: source, safetyBackup: safety };
+  } catch (error) {
+    console.error('Erro ao restaurar cópia:', error);
+    throw new Error('Não foi possível restaurar a cópia de segurança. ' + error.message);
+  }
+});
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 920, minWidth: 1050, minHeight: 700, show: false,
@@ -114,6 +204,7 @@ function createWindow() {
     } catch {}
     return { action: 'deny' };
   });
+  mainWindow = win;
   win.loadFile(path.join(__dirname, 'index.html'));
   win.once('ready-to-show', () => win.show());
 }
@@ -123,6 +214,7 @@ app.whenReady().then(async () => {
   app.setPath('userData', path.join(appData, 'CGAB Controlo Contabilistico'));
   documentsRoot = path.join(app.getPath('userData'), 'Documentos');
   registryFile = path.join(app.getPath('userData'), 'documentos-index.json');
+  backupsRoot = path.join(app.getPath('userData'), 'Backups');
   Menu.setApplicationMenu(null);
   await fs.mkdir(documentsRoot, { recursive: true });
   await loadRegistry();
