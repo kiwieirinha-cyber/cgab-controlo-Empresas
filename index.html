@@ -322,29 +322,57 @@ function parseIesManagement(text){
  return result;
 }
 function moneyReport(v){return Number(v||0).toLocaleString('pt-PT',{style:'currency',currency:'EUR'});}
+function findDossierReportSources(c, year){
+ const items=c?.fiscalDossier?.[year]?.items||[];
+ const findItem=(re)=>items.find(it=>it.applicable!==false&&re.test(String(it.name||''))&&it.files?.length);
+ const iesItem=findItem(/\\bies\\b|declaração anual/i);
+ const balItem=findItem(/balancete.*anal[ií]tico.*ap[oó]s.*apuramento/i);
+ return {
+  ies:iesItem?.files?.[iesItem.files.length-1]||null,
+  bal:balItem?.files?.[balItem.files.length-1]||null,
+  iesLabel:iesItem?.name||'IES / Declaração Anual',
+  balLabel:balItem?.name||'Balancete do Analítico Após o Apuramento de Resultados'
+ };
+}
 function openManagementReport(cid,year){
  const c=companies.find(x=>x.id===cid);if(!c)return;
  const existing=c.managementReports?.[year]||{};
+ const sources=findDossierReportSources(c,year);
  $('#modal-title').textContent='Gerador de Relatório de Gestão · '+year;
- $('#modal-body').innerHTML=`<div class="notice">Seleciona a IES do exercício. A aplicação tentará extrair os indicadores da Demonstração dos Resultados. Confirma e corrige os valores antes de gerar o relatório. O balancete pode ser anexado para consulta, mas nesta primeira versão não é interpretado automaticamente.</div>
+ $('#modal-body').innerHTML=`<div class="notice">A aplicação vai procurar os documentos já arquivados no Dossier Fiscal do exercício ${year}. Não é necessário voltar a carregá-los. A leitura automática dos valores será seguida de validação.</div>
+ <div class="panel" style="margin:12px 0;padding:12px">
+  <b>Documentos encontrados no Dossier Fiscal</b>
+  <p>IES: ${esc(sources.ies?.fileName||'Não encontrada')}</p>
+  <p>Balancete analítico após apuramento: ${esc(sources.bal?.fileName||'Não encontrado')}</p>
+ </div>
  <div class="form-grid"><label>Exercício<input id="mg-year" type="number" value="${year}" min="2000" max="2100"></label>
- <label class="full">IES / Declaração Anual (PDF)<input id="mg-ies" type="file" accept="application/pdf,.pdf"></label>
- <label class="full">Balancete analítico (PDF, opcional)<input id="mg-bal" type="file" accept="application/pdf,.pdf"></label>
  <label class="full">Atividade / enquadramento<textarea id="mg-activity" rows="2">${esc(existing.activity||c.activity||'')}</textarea></label></div>
- <div class="notice" id="mg-status">Após selecionar a IES, clica em «Ler documentos» para preencher os indicadores.</div>`;
- const saveBtn=$('#save-modal');saveBtn.textContent='Ler documentos';
+ <div class="notice" id="mg-status">Clica em «Ler documentos do Dossier Fiscal» para iniciar a extração.</div>`;
+ $('#modal').classList.add('open');
+ const saveBtn=$('#save-modal');saveBtn.textContent='Ler documentos do Dossier Fiscal';
  saveBtn.onclick=async()=>{
-  const ies=$('#mg-ies').files?.[0],bal=$('#mg-bal').files?.[0],y=Number($('#mg-year').value);
-  if(!ies&&!existing.values){alert('Seleciona a IES em PDF para extrair os indicadores.');return}
+  const y=Number($('#mg-year').value);
   if(!Number.isInteger(y)||y<2000||y>2100){alert('Indica um exercício válido.');return}
+  const currentSources=findDossierReportSources(c,y);
+  if(!currentSources.ies?.fileId){alert('Não encontrei uma IES carregada no Dossier Fiscal de '+y+'. Confirma o exercício e a aplicabilidade do documento.');return}
+  if(!window.cgabFiles?.readStoredPdfText){alert('Esta versão da aplicação ainda não permite ler PDFs arquivados. Atualiza a aplicação.');return}
+  saveBtn.disabled=true;saveBtn.textContent='A ler documentos…';
   try{
-   let values={...(existing.values||{})};
-   if(ies){const extracted=window.cgabExtractPdfText?await window.cgabExtractPdfText(ies): (await window.cgabFiles.readPdfText(await fileToDataUrl(ies))).text;values={...values,...parseIesManagement(extracted)};if(!Object.keys(values).length)throw new Error('Não foram encontrados os indicadores da Demonstração dos Resultados. Confirma se a IES é pesquisável e corresponde ao exercício.')}
-   if(bal){if(window.cgabExtractPdfText)await window.cgabExtractPdfText(bal);else await window.cgabFiles.readPdfText(await fileToDataUrl(bal));}
+   const status=$('#mg-status');status.textContent='A extrair texto da IES…';
+   const iesResult=await window.cgabFiles.readStoredPdfText(currentSources.ies.fileId);
+   const values=parseIesManagement(iesResult.text);
+   if(!Object.keys(values).length)throw new Error('A IES foi aberta, mas não foram identificados os indicadores da Demonstração dos Resultados. O PDF pode ter texto em formato não reconhecido.');
+   let balName='';
+   if(currentSources.bal?.fileId){
+    status.textContent='A verificar o balancete analítico…';
+    await window.cgabFiles.readStoredPdfText(currentSources.bal.fileId);
+    balName=currentSources.bal.fileName||currentSources.balLabel;
+   }
    c.managementReports=c.managementReports||{};
-   c.managementReports[y]={year:y,activity:$('#mg-activity').value,values,iesName:ies?.name||existing.iesName||'',balName:bal?.name||existing.balName||'',updatedAt:new Date().toISOString()};
+   c.managementReports[y]={year:y,activity:$('#mg-activity').value,values,iesName:currentSources.ies.fileName||currentSources.iesLabel,balName,updatedAt:new Date().toISOString(),source:'Dossier Fiscal'};
    save();showManagementReportEditor(cid,y);
-  }catch(e){alert('Não foi possível ler os documentos: '+e.message)}
+  }catch(e){alert('Não foi possível preparar o relatório: '+e.message)}
+  finally{saveBtn.disabled=false;saveBtn.textContent='Ler documentos do Dossier Fiscal'}
  };
 }
 function showManagementReportEditor(cid,year){

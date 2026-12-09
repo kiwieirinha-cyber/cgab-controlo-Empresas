@@ -100,6 +100,30 @@ ipcMain.handle('cgab:delete-pdf', async (_event, id) => {
   return true;
 });
 
+ipcMain.handle('cgab:read-stored-pdf-text', async (_event, documentId) => {
+  const id = String(documentId || '');
+  const storedPath = documents.get(id);
+  if (!storedPath || !storedPath.startsWith(documentsRoot + path.sep)) {
+    throw new Error('O documento não foi encontrado no arquivo local do CGAB.');
+  }
+  const buffer = await fs.readFile(storedPath);
+  if (buffer.subarray(0, 5).toString() !== '%PDF-') throw new Error('O ficheiro arquivado não é um PDF válido.');
+  try {
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer), disableWorker: true, useSystemFonts: true }).promise;
+    const pages = [];
+    for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      pages.push(content.items.map(item => item.str || '').join(' '));
+    }
+    return { text: pages.join('\\n'), pages: pdf.numPages };
+  } catch (error) {
+    console.error('Erro na leitura do PDF arquivado:', error);
+    throw new Error('Não foi possível extrair texto do PDF arquivado. Confirma se é pesquisável.');
+  }
+});
+
 ipcMain.handle('cgab:read-pdf-text', async (_event, dataUrl) => {
   const buffer = decodePdf(dataUrl);
   try {

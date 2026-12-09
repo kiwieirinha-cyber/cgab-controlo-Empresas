@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('cgabFiles', Object.freeze({
   openPdf: (documentId) => ipcRenderer.invoke('cgab:open-pdf', documentId),
   deletePdf: (documentId) => ipcRenderer.invoke('cgab:delete-pdf', documentId),
   readPdfText: (dataUrl) => ipcRenderer.invoke('cgab:read-pdf-text', dataUrl),
+  readStoredPdfText: (documentId) => ipcRenderer.invoke('cgab:read-stored-pdf-text', documentId),
   createBackup: (snapshot, mode = 'manual') => ipcRenderer.invoke('cgab:backup-create', { snapshot, mode }),
   listBackups: () => ipcRenderer.invoke('cgab:backup-list'),
   restoreBackup: (snapshot) => ipcRenderer.invoke('cgab:backup-restore', snapshot)

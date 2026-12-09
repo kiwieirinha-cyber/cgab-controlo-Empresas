@@ -63,3 +63,10 @@ VERSÃO 1.1.8 — ORGANIZAÇÃO DOS RELATÓRIOS DE GESTÃO
 - O novo separador permite escolher o exercício e iniciar a criação/continuação do relatório.
 - Apresenta a lista dos relatórios já guardados, com ações para editar indicadores e pré-visualizar.
 - O botão «Criar / continuar relatório» abre diretamente o assistente de leitura da IES e do balancete.
+
+
+VERSÃO 1.1.9 — GERADOR DE RELATÓRIOS DE GESTÃO
+- Corrigida a abertura do modal do gerador (o botão agora abre a janela de preparação).
+- O gerador procura automaticamente a IES e o balancete analítico após apuramento já arquivados no Dossier Fiscal do exercício.
+- Adicionado acesso IPC seguro para extrair texto de PDFs previamente arquivados localmente.
+- Os documentos originais permanecem no Dossier Fiscal; não são duplicados nem movidos.
