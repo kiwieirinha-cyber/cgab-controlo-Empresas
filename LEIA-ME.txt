@@ -47,7 +47,7 @@ Foi acrescentado um separador Dossier Fiscal na ficha de cada empresa, com exerc
 
 
 VERSÃO 1.1.7 — GERADOR INICIAL DE RELATÓRIOS DE GESTÃO
-- Foi acrescentado ao Dossier Fiscal o botão «Gerar Relatório de Gestão».
+- Foi acrescentado o módulo inicial de Relatórios de Gestão.
 - O assistente permite selecionar a IES em PDF e o balancete analítico (opcional).
 - A IES é lida com PDF.js e são apresentados indicadores para validação/edição.
 - Os indicadores validados ficam guardados por empresa e exercício.
@@ -55,3 +55,11 @@ VERSÃO 1.1.7 — GERADOR INICIAL DE RELATÓRIOS DE GESTÃO
 - A comparação com o exercício anterior usa os indicadores previamente validados desse exercício.
 - O balancete é aceite e verificado como PDF, mas nesta primeira versão não é ainda interpretado automaticamente.
 - O relatório gerado é uma minuta de trabalho e deve ser revisto e aprovado pela gerência antes da assinatura.
+
+
+VERSÃO 1.1.8 — ORGANIZAÇÃO DOS RELATÓRIOS DE GESTÃO
+- Foi criado o separador independente «Relatórios de Gestão» na ficha da empresa, imediatamente após «Dossier Fiscal» e antes de «Linha temporal».
+- Foi removido o botão de geração do interior do Dossier Fiscal.
+- O novo separador permite escolher o exercício e iniciar a criação/continuação do relatório.
+- Apresenta a lista dos relatórios já guardados, com ações para editar indicadores e pré-visualizar.
+- O botão «Criar / continuar relatório» abre diretamente o assistente de leitura da IES e do balancete.
