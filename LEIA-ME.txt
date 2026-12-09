@@ -44,3 +44,14 @@ Versão 1.1.4 — Enquadramento completo na ficha da empresa: atividade, CAE/có
 
 VERSÃO 1.1.5 — DOSSIER FISCAL
 Foi acrescentado um separador Dossier Fiscal na ficha de cada empresa, com exercícios de 2020 a 2026, checklist documental, aplicabilidade por documento, carregamento de PDFs em armazenamento local, criação de exercícios futuros copiando apenas a aplicabilidade e possibilidade de acrescentar tipos de documentos.
+
+
+VERSÃO 1.1.7 — GERADOR INICIAL DE RELATÓRIOS DE GESTÃO
+- Foi acrescentado ao Dossier Fiscal o botão «Gerar Relatório de Gestão».
+- O assistente permite selecionar a IES em PDF e o balancete analítico (opcional).
+- A IES é lida com PDF.js e são apresentados indicadores para validação/edição.
+- Os indicadores validados ficam guardados por empresa e exercício.
+- É possível pré-visualizar o relatório, imprimir/guardar em PDF e exportar um ficheiro Word compatível (.doc).
+- A comparação com o exercício anterior usa os indicadores previamente validados desse exercício.
+- O balancete é aceite e verificado como PDF, mas nesta primeira versão não é ainda interpretado automaticamente.
+- O relatório gerado é uma minuta de trabalho e deve ser revisto e aprovado pela gerência antes da assinatura.

@@ -255,7 +255,7 @@ function renderFiscalDossier(cid,selectedYear){
  if(!irsContext&&!items.some(it=>String(it.name||'').trim().toLocaleLowerCase('pt-PT')==='nota de liquidação de irc')){items.splice(1,0,{id:uid(),name:'Nota de Liquidação de IRC',applicable:true,status:'Em falta',files:[]});dossierNamesChanged=true}
  if(dossierNamesChanged)save();
  const applicable=items.filter(x=>x.applicable!==false),loaded=applicable.filter(x=>x.files?.length),missing=applicable.filter(x=>!x.files?.length);
- el.innerHTML=`<div class="panel"><div class="toolbar"><div><h3>Dossier Fiscal · ${esc(c.name)}</h3><span style="font-size:12px;color:var(--muted)">Arquivo anual de documentos fiscais e contabilísticos</span></div><div style="display:flex;gap:8px;align-items:center"><select id="dossier-year" onchange="renderFiscalDossier('${cid}',this.value)">${years.map(y=>`<option value="${y}" ${y===year?'selected':''}>Exercício ${y}</option>`).join('')}</select><button class="btn" onclick="createDossierYear('${cid}')">+ Novo exercício</button></div></div><div class="detail-grid"><div><b>${applicable.length}</b><div>Documentos aplicáveis</div></div><div><b>${loaded.length}</b><div>Com ficheiro</div></div><div><b>${missing.length}</b><div>Em falta</div></div><div><b>${items.filter(x=>x.applicable===false).length}</b><div>Não aplicáveis</div></div></div><p style="font-size:12px;color:var(--muted)">A criação de um exercício novo copia apenas as definições de aplicabilidade do exercício anterior, não copia PDFs.</p></div><div class="panel"><div class="toolbar"><h3>Documentos do exercício ${year}</h3><button class="btn secondary" onclick="addDossierItem('${cid}',${year})">+ Novo tipo de documento</button></div><div class="table-wrap"><table><thead><tr><th>Documento</th><th>Aplicabilidade</th><th>Estado</th><th>Ficheiros</th><th>Ações</th></tr></thead><tbody>${items.map((it,i)=>`<tr><td>${esc(it.name)}</td><td><select onchange="setDossierApplicability('${cid}',${year},${i},this.value)"><option value="yes" ${it.applicable!==false?'selected':''}>Aplicável</option><option value="no" ${it.applicable===false?'selected':''}>Não aplicável</option></select></td><td>${it.applicable===false?'<span class="status archived">Não aplicável</span>':it.files?.length?'<span class="status done">Carregado</span>':'<span class="status pending">Em falta</span>'}</td><td>${(it.files||[]).map((f,j)=>`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0"><button class="btn secondary small" onclick="openStoredPdf('${f.fileId}')">${esc(f.fileName||'Abrir PDF')}</button> <small>${esc(f.date||'')}</small> <button class="btn small" style="background:#fdeaea;color:#a52b2b" onclick="deleteDossierPdf('${cid}',${year},${i},${j})">Apagar</button></div>`).join('')||'—'}</td><td><button class="btn secondary small" onclick="uploadDossierPdf('${cid}',${year},${i})">+ PDF</button></td></tr>`).join('')}</tbody></table></div></div>`;
+ el.innerHTML=`<div class="panel"><div class="toolbar"><div><h3>Dossier Fiscal · ${esc(c.name)}</h3><span style="font-size:12px;color:var(--muted)">Arquivo anual de documentos fiscais e contabilísticos</span></div><div style="display:flex;gap:8px;align-items:center"><select id="dossier-year" onchange="renderFiscalDossier('${cid}',this.value)">${years.map(y=>`<option value="${y}" ${y===year?'selected':''}>Exercício ${y}</option>`).join('')}</select><button class="btn" onclick="createDossierYear('${cid}')">+ Novo exercício</button></div></div><div class="detail-grid"><div><b>${applicable.length}</b><div>Documentos aplicáveis</div></div><div><b>${loaded.length}</b><div>Com ficheiro</div></div><div><b>${missing.length}</b><div>Em falta</div></div><div><b>${items.filter(x=>x.applicable===false).length}</b><div>Não aplicáveis</div></div></div><p style="font-size:12px;color:var(--muted)">A criação de um exercício novo copia apenas as definições de aplicabilidade do exercício anterior, não copia PDFs.</p></div><div class="panel"><div class="toolbar"><h3>Documentos do exercício ${year}</h3><button class="btn" onclick="openManagementReport('${cid}',${year})">Gerar Relatório de Gestão</button><button class="btn secondary" onclick="addDossierItem('${cid}',${year})">+ Novo tipo de documento</button></div><div class="table-wrap"><table><thead><tr><th>Documento</th><th>Aplicabilidade</th><th>Estado</th><th>Ficheiros</th><th>Ações</th></tr></thead><tbody>${items.map((it,i)=>`<tr><td>${esc(it.name)}</td><td><select onchange="setDossierApplicability('${cid}',${year},${i},this.value)"><option value="yes" ${it.applicable!==false?'selected':''}>Aplicável</option><option value="no" ${it.applicable===false?'selected':''}>Não aplicável</option></select></td><td>${it.applicable===false?'<span class="status archived">Não aplicável</span>':it.files?.length?'<span class="status done">Carregado</span>':'<span class="status pending">Em falta</span>'}</td><td>${(it.files||[]).map((f,j)=>`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0"><button class="btn secondary small" onclick="openStoredPdf('${f.fileId}')">${esc(f.fileName||'Abrir PDF')}</button> <small>${esc(f.date||'')}</small> <button class="btn small" style="background:#fdeaea;color:#a52b2b" onclick="deleteDossierPdf('${cid}',${year},${i},${j})">Apagar</button></div>`).join('')||'—'}</td><td><button class="btn secondary small" onclick="uploadDossierPdf('${cid}',${year},${i})">+ PDF</button></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function setDossierApplicability(cid,year,index,value){const c=companies.find(x=>x.id===cid);if(!c)return;c.fiscalDossier[year].items[index].applicable=value==='yes';save();renderFiscalDossier(cid,year)}
 function createDossierYear(cid){
@@ -282,6 +282,88 @@ function addDossierItem(cid,year){
 async function uploadDossierPdf(cid,year,index){
  const c=companies.find(x=>x.id===cid),it=c?.fiscalDossier?.[year]?.items?.[index];if(!it)return;
  const picker=document.createElement('input');picker.type='file';picker.accept='application/pdf,.pdf';picker.onchange=async()=>{const file=picker.files?.[0];if(!file)return;if(file.size>25*1024*1024){alert('O PDF não pode ultrapassar 25 MB.');return}try{const saved=await savePdfLocally(cid,'dossier-fiscal-'+year,file);it.files.push({fileId:saved.id,fileName:saved.name||file.name,date:todayISO(),createdAt:new Date().toISOString()});it.status='Carregado';save();renderFiscalDossier(cid,year)}catch(e){alert('Não foi possível guardar o PDF: '+e.message)}};picker.click();
+}
+
+
+// Gerador inicial de Relatórios de Gestão — dados extraídos da IES e validados pelo utilizador.
+const MG_FIELDS=[
+ ['revenue','Vendas e serviços prestados','A5001'],['subsidies','Subsídios à exploração','A5002'],
+ ['inventory','Variação nos inventários da produção','A5004'],['cmv','CMVMC','A5006'],
+ ['fse','Fornecimentos e serviços externos','A5007'],['staff','Gastos com o pessoal','A5008'],
+ ['otherIncome','Outros rendimentos e ganhos','A5015'],['otherCosts','Outros gastos e perdas','A5016'],
+ ['ebitda','EBITDA / Resultado antes de depreciações, financiamento e impostos','A5017'],
+ ['depreciation','Depreciações e amortizações','A5018'],['ebit','Resultado operacional','A5020'],
+ ['interest','Juros e gastos similares suportados','A5022'],['ebt','Resultado antes de impostos','A5023'],
+ ['tax','Imposto sobre o rendimento','A5024'],['net','Resultado líquido do período','A5025']
+];
+function parseIesManagement(text){
+ const result={},lines=String(text||'').split(/\r?\n/);
+ for(const [key,label,code] of MG_FIELDS){
+  const line=lines.find(x=>new RegExp('(^|\\s)'+code+'(\\s|$)').test(x));
+  if(!line)continue;
+  const matches=[...line.matchAll(/-?\d{1,3}(?:[ .]\d{3})*,\d{2}/g)];
+  if(matches.length){
+   const raw=matches[matches.length-1][0].replace(/[ .]/g,'').replace(',','.');
+   const value=Number(raw);if(Number.isFinite(value))result[key]=value;
+  }
+ }
+ return result;
+}
+function moneyReport(v){return Number(v||0).toLocaleString('pt-PT',{style:'currency',currency:'EUR'});}
+function openManagementReport(cid,year){
+ const c=companies.find(x=>x.id===cid);if(!c)return;
+ const existing=c.managementReports?.[year]||{};
+ $('#modal-title').textContent='Gerador de Relatório de Gestão · '+year;
+ $('#modal-body').innerHTML=`<div class="notice">Seleciona a IES do exercício. A aplicação tentará extrair os indicadores da Demonstração dos Resultados. Confirma e corrige os valores antes de gerar o relatório. O balancete pode ser anexado para consulta, mas nesta primeira versão não é interpretado automaticamente.</div>
+ <div class="form-grid"><label>Exercício<input id="mg-year" type="number" value="${year}" min="2000" max="2100"></label>
+ <label class="full">IES / Declaração Anual (PDF)<input id="mg-ies" type="file" accept="application/pdf,.pdf"></label>
+ <label class="full">Balancete analítico (PDF, opcional)<input id="mg-bal" type="file" accept="application/pdf,.pdf"></label>
+ <label class="full">Atividade / enquadramento<textarea id="mg-activity" rows="2">${esc(existing.activity||c.activity||'')}</textarea></label></div>
+ <div class="notice" id="mg-status">Após selecionar a IES, clica em «Ler documentos» para preencher os indicadores.</div>`;
+ const saveBtn=$('#save-modal');saveBtn.textContent='Ler documentos';
+ saveBtn.onclick=async()=>{
+  const ies=$('#mg-ies').files?.[0],bal=$('#mg-bal').files?.[0],y=Number($('#mg-year').value);
+  if(!ies&&!existing.values){alert('Seleciona a IES em PDF para extrair os indicadores.');return}
+  if(!Number.isInteger(y)||y<2000||y>2100){alert('Indica um exercício válido.');return}
+  try{
+   let values={...(existing.values||{})};
+   if(ies){const extracted=window.cgabExtractPdfText?await window.cgabExtractPdfText(ies): (await window.cgabFiles.readPdfText(await fileToDataUrl(ies))).text;values={...values,...parseIesManagement(extracted)};if(!Object.keys(values).length)throw new Error('Não foram encontrados os indicadores da Demonstração dos Resultados. Confirma se a IES é pesquisável e corresponde ao exercício.')}
+   if(bal){if(window.cgabExtractPdfText)await window.cgabExtractPdfText(bal);else await window.cgabFiles.readPdfText(await fileToDataUrl(bal));}
+   c.managementReports=c.managementReports||{};
+   c.managementReports[y]={year:y,activity:$('#mg-activity').value,values,iesName:ies?.name||existing.iesName||'',balName:bal?.name||existing.balName||'',updatedAt:new Date().toISOString()};
+   save();showManagementReportEditor(cid,y);
+  }catch(e){alert('Não foi possível ler os documentos: '+e.message)}
+ };
+}
+function showManagementReportEditor(cid,year){
+ const c=companies.find(x=>x.id===cid),r=c?.managementReports?.[year];if(!c||!r)return;
+ $('#modal-title').textContent='Validar indicadores · '+year;
+ $('#modal-body').innerHTML=`<div class="notice">Valores identificados na IES «${esc(r.iesName||'PDF previamente carregado')}». Confirma cada valor; campos sem valor podem ser preenchidos manualmente. Os valores ficam guardados na ficha da empresa.</div>
+ <div class="form-grid">${MG_FIELDS.map(([key,label])=>`<label>${esc(label)} (€)<input type="number" step="0.01" id="mg-${key}" value="${r.values[key]??''}"></label>`).join('')}
+ <label class="full">Atividade<textarea id="mg-activity" rows="2">${esc(r.activity||'')}</textarea></label>
+ <label class="full">Notas da gerência<textarea id="mg-notes" rows="3">${esc(r.notes||'')}</textarea></label></div>`;
+ const btn=$('#save-modal');btn.textContent='Guardar e pré-visualizar';
+ btn.onclick=()=>{
+  MG_FIELDS.forEach(([key])=>{const v=$('#mg-'+key).value;r.values[key]=v===''?null:Number(v)});
+  r.activity=$('#mg-activity').value;r.notes=$('#mg-notes').value;save();closeModal();previewManagementReport(cid,year);
+ };
+}
+function previewManagementReport(cid,year){
+ const c=companies.find(x=>x.id===cid),r=c?.managementReports?.[year];if(!c||!r)return;
+ const v=r.values||{},prev=c.managementReports?.[year-1]?.values||{};
+ const rows=MG_FIELDS.map(([key,label])=>`<tr><td>${label}</td><td>${v[key]==null?'—':moneyReport(v[key])}</td><td>${prev[key]==null?'—':moneyReport(prev[key])}</td></tr>`).join('');
+ const pct=(a,b)=>b?((a-b)/Math.abs(b)*100).toLocaleString('pt-PT',{maximumFractionDigits:1})+'%':'—';
+ const html=`<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório de Gestão ${year} - ${esc(c.name)}</title><style>
+ body{font-family:Arial,sans-serif;color:#243247;margin:0;background:#f4f7fb}main{max-width:900px;margin:30px auto;background:white;padding:55px;box-shadow:0 2px 12px #ccd3dd}h1{color:#17365d;font-size:30px}h2{color:#17365d;border-bottom:2px solid #23845b;padding-bottom:7px;margin-top:30px}p{line-height:1.6;text-align:justify}.meta{color:#66758a}.hero{padding:45px 0;border-bottom:4px solid #23845b}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px;border-bottom:1px solid #e5eaf1;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#edf3f8;color:#17365d}.actions{position:sticky;top:0;background:#17365d;padding:12px;text-align:center}.actions button{padding:10px 18px;margin:0 5px;border:0;border-radius:6px;cursor:pointer}@media print{body{background:white}.actions{display:none}main{margin:0;box-shadow:none;padding:20mm;max-width:none}h2{break-after:avoid}table{break-inside:avoid}}</style></head><body><div class="actions"><button onclick="window.print()">Imprimir / Guardar PDF</button><button onclick="downloadWord()">Exportar Word</button></div><main>
+ <section class="hero"><div class="meta">CGAB · RELATÓRIO DE GESTÃO</div><h1>${esc(c.name)}</h1><p class="meta">Exercício económico de ${year} · NIF ${esc(c.nif||'')}</p><p>${esc(r.activity||'Atividade económica não especificada.')}</p></section>
+ <h2>1. Enquadramento</h2><p>O presente Relatório de Gestão respeita ao exercício de ${year} e apresenta uma síntese da atividade desenvolvida e da evolução dos principais indicadores económico-financeiros da sociedade, com base na informação contabilística e fiscal disponibilizada.</p>
+ <h2>2. Análise dos resultados</h2><p>O volume de negócios e prestações de serviços ascendeu a <b>${moneyReport(v.revenue)}</b>. Os subsídios à exploração totalizaram ${moneyReport(v.subsidies)}. Os fornecimentos e serviços externos foram de ${moneyReport(v.fse)} e os gastos com o pessoal de ${moneyReport(v.staff)}.</p><p>O resultado operacional foi de <b>${moneyReport(v.ebit)}</b>, tendo o resultado líquido do período ascendido a <b>${moneyReport(v.net)}</b>.</p>
+ <h2>3. Indicadores contabilísticos</h2><table><thead><tr><th>Indicador</th><th>${year}</th><th>${year-1}</th></tr></thead><tbody>${rows}</tbody></table>
+ <h2>4. Evolução face ao exercício anterior</h2><p>${prev.revenue!=null&&v.revenue!=null?`O volume de negócios apresentou uma variação de ${pct(v.revenue,prev.revenue)} face ao exercício anterior.`:'Não existem ainda dados validados do exercício anterior para calcular a evolução do volume de negócios.'} ${prev.net!=null&&v.net!=null?`O resultado líquido registou uma variação de ${pct(v.net,prev.net)}.`:'A comparação do resultado líquido ficará disponível após validação dos dados do exercício anterior.'}</p>
+ <h2>5. Perspetivas e considerações finais</h2><p>${esc(r.notes||'A gerência continuará a acompanhar a evolução da atividade, a estrutura de custos e a situação económico-financeira, procurando assegurar a sustentabilidade e a continuidade das operações.')}</p>
+ <p style="margin-top:55px">A Gerência<br><br>__________________________________</p><p class="meta">Documento de trabalho gerado com base nos dados validados pelo utilizador. Deve ser revisto e aprovado pela gerência antes da assinatura.</p>
+ </main><script>function downloadWord(){const html=document.documentElement.outerHTML.replace(/<div class="actions">[\\s\\S]*?<\\/div>/,'');const blob=new Blob(['\\ufeff',html],{type:'application/msword'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Relatorio_Gestao_${year}.doc';a.click();URL.revokeObjectURL(a.href)}</script></body></html>`;
+ const w=window.open('','_blank');if(!w){alert('Permite a abertura da janela de pré-visualização.');return}w.document.open();w.document.write(html);w.document.close();
 }
 
 async function deleteDossierPdf(cid,year,index,fileIndex){

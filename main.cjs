@@ -101,8 +101,21 @@ ipcMain.handle('cgab:delete-pdf', async (_event, id) => {
 });
 
 ipcMain.handle('cgab:read-pdf-text', async (_event, dataUrl) => {
-  decodePdf(dataUrl);
-  return true;
+  const buffer = decodePdf(dataUrl);
+  try {
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer), disableWorker: true, useSystemFonts: true }).promise;
+    const pages = [];
+    for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      pages.push(content.items.map(item => item.str || '').join(' '));
+    }
+    return { text: pages.join('\n'), pages: pdf.numPages };
+  } catch (error) {
+    console.error('Erro na leitura do PDF:', error);
+    throw new Error('Não foi possível extrair o texto deste PDF. Confirma se é um PDF pesquisável (não apenas digitalização).');
+  }
 });
 
 
