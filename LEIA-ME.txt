@@ -1,28 +1,29 @@
-CGAB CONTROLO CONTABILISTICO - ATUALIZACAO 1.2.1
+CGAB CONTROLO CONTABILISTICO - ATUALIZACAO 1.1.4
 
-CORRECAO DO GERADOR DE RELATORIOS DE GESTAO
-1. A leitura da IES preserva a posicao dos elementos do PDF (pagina, coordenadas X/Y).
-2. Os indicadores da Demonstracao dos Resultados sao associados ao codigo da rubrica A5001-A5025 e ao valor da coluna do exercicio (N), evitando capturar valores de formulas ou da coluna N-1.
-3. O editor apresenta a pagina de origem da IES para cada indicador identificado.
-4. Os valores que nao forem identificados ficam vazios; nao sao substituidos por valores repetidos ou presumidos.
-5. O relatorio apresenta a origem dos indicadores e inclui margens EBITDA e operacional, sem inventar indicadores patrimoniais que dependem do balanco validado.
+MELHORIAS INCLUIDAS
+1. Documentacao permanente por empresa
+- Nova area no separador Resumo de cada empresa.
+- Permite adicionar documentos PDF de identificacao e enquadramento fiscal, contabilistico, IVA e Seguranca Social.
+- Permite indicar o tipo de documento, a data e observacoes.
+- O tipo de documento pode ser escolhido da lista ou escrito livremente.
+- Os PDFs sao guardados localmente na pasta de documentos do CGAB.
+- Permite abrir os documentos diretamente no leitor de PDF do Windows.
+- Permite substituir um documento: a versao anterior fica preservada no historico.
+- Permite arquivar documentos sem apagar o PDF.
+- A documentacao permanente fica associada a empresa e nao tem de ser repetida nos dossiers fiscais anuais.
 
-TESTE EFETUADO
-- Validada a extracao dos indicadores da pagina 4 das IES 2024 e 2025 fornecidas para A. Carvalho & J. Carvalho, Soc. Agro-Pecuaria, Lda.
-- A leitura identificou os valores associados a cada codigo de rubrica.
-- Sintaxe JavaScript verificada nos ficheiros principais.
-
-PRESERVACAO DE DADOS
+2. Compatibilidade e preservacao de dados
 - Mantem o mesmo appId e a mesma pasta local de dados.
-- Nao altera a estrutura de armazenamento das empresas, documentos ou copias de seguranca.
-- Os PDFs originais permanecem no Dossier Fiscal.
+- Os registos da documentacao permanente ficam na ficha da empresa.
+- As copias de seguranca existentes continuam a incluir os dados das empresas e a pasta de documentos PDF.
+- As restantes funcionalidades da versao 1.1.2 foram preservadas.
 
 ANTES DE ATUALIZAR
 1. Feche o CGAB.
 2. Faca uma copia de seguranca pela funcionalidade Copias de seguranca.
 3. Como precaucao adicional, copie a pasta:
-   %APPDATA%\\CGAB Controlo Contabilistico
-4. Guarde uma copia do repositorio atual.
+   %APPDATA%\CGAB Controlo Contabilistico
+4. Descarregue e guarde tambem uma copia do repositorio atual.
 
 ATUALIZAR NO GITHUB
 1. Extraia este ZIP.
@@ -33,5 +34,45 @@ ATUALIZAR NO GITHUB
 6. Descarregue o artefacto CGAB-Instalador-Windows, extraia o ZIP e execute o instalador EXE.
 
 IMPORTANTE
-- Nao apague a pasta de dados local.
-- Esta versao corrige a extracao dos indicadores da IES. A leitura integral e classificacao do balancete, bem como a analise patrimonial detalhada, continuam a exigir desenvolvimento e validacao posterior.
+- Nao apague a pasta de dados em %APPDATA%.
+- A aplicacao mantem o mesmo appId e a mesma pasta userData, para preservar os dados locais.
+- A atualizacao nao exige apagar nem reinstalar os dados.
+
+
+Versão 1.1.4 — Enquadramento completo na ficha da empresa: atividade, CAE/código CIRS, data de início, identificação do Contabilista Certificado e enquadramento na Segurança Social. Mantém a documentação permanente em PDF e o histórico de versões.
+
+
+VERSÃO 1.1.5 — DOSSIER FISCAL
+Foi acrescentado um separador Dossier Fiscal na ficha de cada empresa, com exercícios de 2020 a 2026, checklist documental, aplicabilidade por documento, carregamento de PDFs em armazenamento local, criação de exercícios futuros copiando apenas a aplicabilidade e possibilidade de acrescentar tipos de documentos.
+
+
+VERSÃO 1.1.7 — GERADOR INICIAL DE RELATÓRIOS DE GESTÃO
+- Foi acrescentado o módulo inicial de Relatórios de Gestão.
+- O assistente permite selecionar a IES em PDF e o balancete analítico (opcional).
+- A IES é lida com PDF.js e são apresentados indicadores para validação/edição.
+- Os indicadores validados ficam guardados por empresa e exercício.
+- É possível pré-visualizar o relatório, imprimir/guardar em PDF e exportar um ficheiro Word compatível (.doc).
+- A comparação com o exercício anterior usa os indicadores previamente validados desse exercício.
+- O balancete é aceite e verificado como PDF, mas nesta primeira versão não é ainda interpretado automaticamente.
+- O relatório gerado é uma minuta de trabalho e deve ser revisto e aprovado pela gerência antes da assinatura.
+
+
+VERSÃO 1.1.8 — ORGANIZAÇÃO DOS RELATÓRIOS DE GESTÃO
+- Foi criado o separador independente «Relatórios de Gestão» na ficha da empresa, imediatamente após «Dossier Fiscal» e antes de «Linha temporal».
+- Foi removido o botão de geração do interior do Dossier Fiscal.
+- O novo separador permite escolher o exercício e iniciar a criação/continuação do relatório.
+- Apresenta a lista dos relatórios já guardados, com ações para editar indicadores e pré-visualizar.
+- O botão «Criar / continuar relatório» abre diretamente o assistente de leitura da IES e do balancete.
+
+
+VERSÃO 1.1.9 — GERADOR DE RELATÓRIOS DE GESTÃO
+- Corrigida a abertura do modal do gerador (o botão agora abre a janela de preparação).
+- O gerador procura automaticamente a IES e o balancete analítico após apuramento já arquivados no Dossier Fiscal do exercício.
+- Adicionado acesso IPC seguro para extrair texto de PDFs previamente arquivados localmente.
+- Os documentos originais permanecem no Dossier Fiscal; não são duplicados nem movidos.
+
+
+VERSÃO 1.2.2 — EXERCÍCIOS DO GERADOR DE RELATÓRIOS
+- O seletor de exercícios do Gerador de Relatórios passa a incluir os exercícios configurados no Dossier Fiscal (2020 a 2026), incluindo 2024, 2025 e 2026.
+- Mantém os relatórios já guardados e os documentos locais.
+- Não altera o appId nem a pasta de dados local.

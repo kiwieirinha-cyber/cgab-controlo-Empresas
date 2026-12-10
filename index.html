@@ -289,7 +289,7 @@ async function uploadDossierPdf(cid,year,index){
 function renderManagementReports(cid,selectedYear){
  const c=companies.find(x=>x.id===cid);if(!c)return;
  const reports=c.managementReports||{};
- const years=[...new Set([new Date().getFullYear(),new Date().getFullYear()-1,...Object.keys(reports).map(Number)])].sort((a,b)=>b-a);
+ const years=[...new Set([...DOSSIER_YEARS,...Object.keys(c.fiscalDossier||{}).map(Number),...Object.keys(reports).map(Number),new Date().getFullYear()])].filter(Number.isFinite).sort((a,b)=>b-a);
  const year=Number(selectedYear)||years[0];
  const rows=Object.keys(reports).sort((a,b)=>Number(b)-Number(a)).map(y=>`<tr><td><b>Exercício ${y}</b></td><td>${esc(reports[y].iesName||'IES não identificada')}</td><td>${reports[y].updatedAt?new Date(reports[y].updatedAt).toLocaleDateString('pt-PT'):'—'}</td><td><button class="btn secondary small" onclick="showManagementReportEditor('${cid}',${Number(y)})">Editar indicadores</button> <button class="btn small" onclick="previewManagementReport('${cid}',${Number(y)})">Pré-visualizar</button></td></tr>`).join('');
  const el=$('#company-tab');if(!el)return;
@@ -308,42 +308,24 @@ const MG_FIELDS=[
  ['interest','Juros e gastos similares suportados','A5022'],['ebt','Resultado antes de impostos','A5023'],
  ['tax','Imposto sobre o rendimento','A5024'],['net','Resultado líquido do período','A5025']
 ];
-function parsePortugueseMoney(raw){
- const s=String(raw||'').replace(/\u00a0/g,' ').trim();
- if(!/^-?\d[\d .]*,\d{2}$/.test(s))return null;
- const n=Number(s.replace(/[ .]/g,'').replace(',','.'));
- return Number.isFinite(n)?n:null;
-}
-function parseIesManagement(result){
- const parsed={values:{},sources:{}};
- const pages=Array.isArray(result?.layout)?result.layout:[];
+function parseIesManagement(text){
+ const result={},lines=String(text||'').split(/\r?\n/);
  for(const [key,label,code] of MG_FIELDS){
-  let best=null;
-  for(const page of pages){
-   const codeItems=(page.items||[]).filter(item=>Number(item.x||0)<60&&new RegExp('^'+code+'$').test(String(item.str||'').trim()));
-   for(const codeItem of codeItems){
-    const candidates=(page.items||[]).map(item=>{
-     const value=parsePortugueseMoney(item.str);
-     const x=Number(item.x||0),dy=Math.abs(Number(item.y||0)-Number(codeItem.y||0));
-     return value!==null&&x>=250&&x<=490&&dy<=16?{value,dy,x}:null;
-    }).filter(Boolean).sort((a,b)=>a.dy-b.dy||a.x-b.x);
-    if(candidates.length&&(!best||candidates[0].dy<best.dy)){
-     best={...candidates[0],page:page.page,code};
-    }
-   }
-  }
-  if(best){
-   parsed.values[key]=best.value;
-   parsed.sources[key]={code:best.code,page:best.page};
+  const line=lines.find(x=>new RegExp('(^|\\s)'+code+'(\\s|$)').test(x));
+  if(!line)continue;
+  const matches=[...line.matchAll(/-?\d{1,3}(?:[ .]\d{3})*,\d{2}/g)];
+  if(matches.length){
+   const raw=matches[matches.length-1][0].replace(/[ .]/g,'').replace(',','.');
+   const value=Number(raw);if(Number.isFinite(value))result[key]=value;
   }
  }
- return parsed;
+ return result;
 }
 function moneyReport(v){return Number(v||0).toLocaleString('pt-PT',{style:'currency',currency:'EUR'});}
 function findDossierReportSources(c, year){
  const items=c?.fiscalDossier?.[year]?.items||[];
  const findItem=(re)=>items.find(it=>it.applicable!==false&&re.test(String(it.name||''))&&it.files?.length);
- const iesItem=findItem(/\bies\b|declaração anual/i);
+ const iesItem=findItem(/\\bies\\b|declaração anual/i);
  const balItem=findItem(/balancete.*anal[ií]tico.*ap[oó]s.*apuramento/i);
  return {
   ies:iesItem?.files?.[iesItem.files.length-1]||null,
@@ -378,8 +360,7 @@ function openManagementReport(cid,year){
   try{
    const status=$('#mg-status');status.textContent='A extrair texto da IES…';
    const iesResult=await window.cgabFiles.readStoredPdfText(currentSources.ies.fileId);
-   const parsed=parseIesManagement(iesResult);
-   const values=parsed.values;
+   const values=parseIesManagement(iesResult.text);
    if(!Object.keys(values).length)throw new Error('A IES foi aberta, mas não foram identificados os indicadores da Demonstração dos Resultados. O PDF pode ter texto em formato não reconhecido.');
    let balName='';
    if(currentSources.bal?.fileId){
@@ -388,7 +369,7 @@ function openManagementReport(cid,year){
     balName=currentSources.bal.fileName||currentSources.balLabel;
    }
    c.managementReports=c.managementReports||{};
-   c.managementReports[y]={year:y,activity:$('#mg-activity').value,values,sources:parsed.sources,iesName:currentSources.ies.fileName||currentSources.iesLabel,balName,updatedAt:new Date().toISOString(),source:'Dossier Fiscal'};
+   c.managementReports[y]={year:y,activity:$('#mg-activity').value,values,iesName:currentSources.ies.fileName||currentSources.iesLabel,balName,updatedAt:new Date().toISOString(),source:'Dossier Fiscal'};
    save();showManagementReportEditor(cid,y);
   }catch(e){alert('Não foi possível preparar o relatório: '+e.message)}
   finally{saveBtn.disabled=false;saveBtn.textContent='Ler documentos do Dossier Fiscal'}
@@ -397,8 +378,8 @@ function openManagementReport(cid,year){
 function showManagementReportEditor(cid,year){
  const c=companies.find(x=>x.id===cid),r=c?.managementReports?.[year];if(!c||!r)return;
  $('#modal-title').textContent='Validar indicadores · '+year;
- $('#modal-body').innerHTML=`<div class="notice">Valores identificados na IES «${esc(r.iesName||'PDF previamente carregado')}». Cada valor é associado ao código da rubrica e à página de origem. Confirma os valores antes de guardar; campos não identificados ficam vazios.</div>
- <div class="form-grid">${MG_FIELDS.map(([key,label,code])=>`<label>${esc(label)} (€)<small style="display:block;color:var(--muted)">IES ${code} · ${r.sources?.[key]?.page?'página '+r.sources[key].page:'não identificado'}</small><input type="number" step="0.01" id="mg-${key}" value="${r.values[key]??''}"></label>`).join('')}
+ $('#modal-body').innerHTML=`<div class="notice">Valores identificados na IES «${esc(r.iesName||'PDF previamente carregado')}». Confirma cada valor; campos sem valor podem ser preenchidos manualmente. Os valores ficam guardados na ficha da empresa.</div>
+ <div class="form-grid">${MG_FIELDS.map(([key,label])=>`<label>${esc(label)} (€)<input type="number" step="0.01" id="mg-${key}" value="${r.values[key]??''}"></label>`).join('')}
  <label class="full">Atividade<textarea id="mg-activity" rows="2">${esc(r.activity||'')}</textarea></label>
  <label class="full">Notas da gerência<textarea id="mg-notes" rows="3">${esc(r.notes||'')}</textarea></label></div>`;
  const btn=$('#save-modal');btn.textContent='Guardar e pré-visualizar';
@@ -410,25 +391,16 @@ function showManagementReportEditor(cid,year){
 function previewManagementReport(cid,year){
  const c=companies.find(x=>x.id===cid),r=c?.managementReports?.[year];if(!c||!r)return;
  const v=r.values||{},prev=c.managementReports?.[year-1]?.values||{};
- const rows=MG_FIELDS.map(([key,label])=>`<tr><td>${label}</td><td>${v[key]==null?'—':moneyReport(v[key])}</td><td>${prev[key]==null?'—':moneyReport(prev[key])}</td><td>${r.sources?.[key]?.page?'IES · pág. '+r.sources[key].page:'Valor não identificado'}</td></tr>`).join('');
+ const rows=MG_FIELDS.map(([key,label])=>`<tr><td>${label}</td><td>${v[key]==null?'—':moneyReport(v[key])}</td><td>${prev[key]==null?'—':moneyReport(prev[key])}</td></tr>`).join('');
  const pct=(a,b)=>b?((a-b)/Math.abs(b)*100).toLocaleString('pt-PT',{maximumFractionDigits:1})+'%':'—';
  const html=`<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório de Gestão ${year} - ${esc(c.name)}</title><style>
  body{font-family:Arial,sans-serif;color:#243247;margin:0;background:#f4f7fb}main{max-width:900px;margin:30px auto;background:white;padding:55px;box-shadow:0 2px 12px #ccd3dd}h1{color:#17365d;font-size:30px}h2{color:#17365d;border-bottom:2px solid #23845b;padding-bottom:7px;margin-top:30px}p{line-height:1.6;text-align:justify}.meta{color:#66758a}.hero{padding:45px 0;border-bottom:4px solid #23845b}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px;border-bottom:1px solid #e5eaf1;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#edf3f8;color:#17365d}.actions{position:sticky;top:0;background:#17365d;padding:12px;text-align:center}.actions button{padding:10px 18px;margin:0 5px;border:0;border-radius:6px;cursor:pointer}@media print{body{background:white}.actions{display:none}main{margin:0;box-shadow:none;padding:20mm;max-width:none}h2{break-after:avoid}table{break-inside:avoid}}</style></head><body><div class="actions"><button onclick="window.print()">Imprimir</button><button onclick="saveReportPdf(event)">Guardar PDF</button><button onclick="downloadWord()">Exportar Word</button></div><main>
  <section class="hero"><div class="meta">CGAB · RELATÓRIO DE GESTÃO</div><h1>${esc(c.name)}</h1><p class="meta">Exercício económico de ${year} · NIF ${esc(c.nif||'')}</p><p>${esc(r.activity||'Atividade económica não especificada.')}</p></section>
  <h2>1. Enquadramento</h2><p>O presente Relatório de Gestão respeita ao exercício de ${year} e apresenta uma síntese da atividade desenvolvida e da evolução dos principais indicadores económico-financeiros da sociedade, com base na informação contabilística e fiscal disponibilizada.</p>
  <h2>2. Análise dos resultados</h2><p>O volume de negócios e prestações de serviços ascendeu a <b>${moneyReport(v.revenue)}</b>. Os subsídios à exploração totalizaram ${moneyReport(v.subsidies)}. Os fornecimentos e serviços externos foram de ${moneyReport(v.fse)} e os gastos com o pessoal de ${moneyReport(v.staff)}.</p><p>O resultado operacional foi de <b>${moneyReport(v.ebit)}</b>, tendo o resultado líquido do período ascendido a <b>${moneyReport(v.net)}</b>.</p>
- <h2>3. Indicadores contabilísticos</h2><table><thead><tr><th>Indicador</th><th>${year}</th><th>${year-1}</th><th>Origem</th></tr></thead><tbody>${rows}</tbody></table>
+ <h2>3. Indicadores contabilísticos</h2><table><thead><tr><th>Indicador</th><th>${year}</th><th>${year-1}</th></tr></thead><tbody>${rows}</tbody></table>
  <h2>4. Evolução face ao exercício anterior</h2><p>${prev.revenue!=null&&v.revenue!=null?`O volume de negócios apresentou uma variação de ${pct(v.revenue,prev.revenue)} face ao exercício anterior.`:'Não existem ainda dados validados do exercício anterior para calcular a evolução do volume de negócios.'} ${prev.net!=null&&v.net!=null?`O resultado líquido registou uma variação de ${pct(v.net,prev.net)}.`:'A comparação do resultado líquido ficará disponível após validação dos dados do exercício anterior.'}</p>
- <h2>5. Estrutura de rendimentos e gastos</h2>
- <p>Na formação do resultado do exercício, os rendimentos incluem as vendas e serviços prestados, os subsídios à exploração, a variação dos inventários da produção e os outros rendimentos e ganhos. Do lado dos gastos, assumem particular expressão o custo das mercadorias vendidas e matérias consumidas, os fornecimentos e serviços externos, os gastos com o pessoal, os outros gastos e perdas e as depreciações e amortizações.</p>
- <p>O EBITDA apurado na IES corresponde a <b>${moneyReport(v.ebitda)}</b>. Após o reconhecimento de depreciações e amortizações no montante de <b>${moneyReport(v.depreciation)}</b>, o resultado operacional ascendeu a <b>${moneyReport(v.ebit)}</b>. Os gastos de financiamento considerados totalizaram <b>${moneyReport(v.interest)}</b>, conduzindo a um resultado antes de impostos de <b>${moneyReport(v.ebt)}</b>.</p>
- <h2>6. Indicadores de desempenho e leitura da informação</h2>
- <p>A margem EBITDA sobre o volume de negócios foi de <b>${v.revenue?((v.ebitda/v.revenue)*100).toLocaleString('pt-PT',{maximumFractionDigits:2})+'%':'—'}</b>, enquanto a margem operacional foi de <b>${v.revenue?((v.ebit/v.revenue)*100).toLocaleString('pt-PT',{maximumFractionDigits:2})+'%':'—'}</b>. Estes indicadores devem ser interpretados em conjunto com a natureza da atividade, a estrutura de custos e a evolução dos períodos seguintes.</p>
- <p>O presente documento não calcula rácios de liquidez, autonomia financeira ou endividamento sem que os correspondentes elementos do balanço estejam identificados e validados. A análise da posição financeira deverá ser completada com a validação do balanço e do balancete analítico.</p>
- <h2>7. Perspetivas, riscos e considerações da gerência</h2>
- <p>${esc(r.notes||'A gerência deverá acompanhar a evolução dos preços de venda e dos principais fatores de produção, a disponibilidade de recursos, a produtividade, os custos operacionais e as necessidades de financiamento. As perspetivas para o exercício seguinte deverão ser confirmadas pela gerência, considerando os riscos e as condições concretas da atividade.')}</p>
- <h2>8. Considerações finais</h2>
- <p>Com base nos elementos contabilísticos e fiscais disponibilizados, o exercício de ${year} apresenta os resultados e indicadores identificados no presente relatório. A apreciação global da situação económica e financeira deverá considerar igualmente a informação patrimonial, a tesouraria, os compromissos financeiros e os factos relevantes do período, após validação pela gerência.</p>
+ <h2>5. Perspetivas e considerações finais</h2><p>${esc(r.notes||'A gerência continuará a acompanhar a evolução da atividade, a estrutura de custos e a situação económico-financeira, procurando assegurar a sustentabilidade e a continuidade das operações.')}</p>
  <p style="margin-top:55px">A Gerência<br><br>__________________________________</p><p class="meta">Documento de trabalho gerado com base nos dados validados pelo utilizador. Deve ser revisto e aprovado pela gerência antes da assinatura.</p>
  </main><script>async function saveReportPdf(ev){const btn=ev.currentTarget;const old=btn.textContent;btn.disabled=true;btn.textContent='A preparar PDF…';try{const bridge=window.opener?.cgabFiles;if(!bridge?.saveReportPdf)throw new Error('A função de exportação PDF não está disponível nesta versão.');const result=await bridge.saveReportPdf(document.documentElement.outerHTML,'Relatorio_Gestao_${year}_${esc(c.name)}.pdf');if(result?.canceled)return;alert('Relatório guardado em PDF com sucesso.');}catch(e){alert(e.message||'Não foi possível guardar o PDF.');}finally{btn.disabled=false;btn.textContent=old;}}function downloadWord(){const html=document.documentElement.outerHTML.replace(/<div class="actions">[\\s\\S]*?<\\/div>/,'');const blob=new Blob(['\\ufeff',html],{type:'application/msword'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Relatorio_Gestao_${year}.doc';a.click();URL.revokeObjectURL(a.href)}<\/script></body></html>`;
  const w=window.open('','_blank');if(!w){alert('Permite a abertura da janela de pré-visualização.');return}w.document.open();w.document.write(html);w.document.close();
