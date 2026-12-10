@@ -143,6 +143,42 @@ ipcMain.handle('cgab:read-pdf-text', async (_event, dataUrl) => {
 });
 
 
+ipcMain.handle('cgab:save-report-pdf', async (_event, data) => {
+  let printWindow;
+  try {
+    const html = typeof data?.html === 'string' ? data.html : '';
+    if (!html || html.length > 20 * 1024 * 1024) throw new Error('O conteúdo do relatório está vazio ou excede o limite permitido.');
+    const suggested = String(data?.fileName || 'Relatorio_Gestao.pdf').replace(/[\\/:*?"<>|]/g, '_');
+    const choice = await dialog.showSaveDialog(mainWindow, {
+      title: 'Guardar Relatório de Gestão em PDF',
+      defaultPath: suggested.toLowerCase().endsWith('.pdf') ? suggested : suggested + '.pdf',
+      buttonLabel: 'Guardar PDF',
+      filters: [{ name: 'Documento PDF', extensions: ['pdf'] }]
+    });
+    if (choice.canceled || !choice.filePath) return { canceled: true };
+    printWindow = new BrowserWindow({
+      show: false,
+      width: 1100,
+      height: 900,
+      webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true }
+    });
+    await printWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+    await new Promise(resolve => setTimeout(resolve, 350));
+    const pdf = await printWindow.webContents.printToPDF({
+      printBackground: true,
+      preferCSSPageSize: true,
+      margins: { top: 0.45, bottom: 0.45, left: 0.45, right: 0.45 }
+    });
+    await fs.writeFile(choice.filePath, pdf);
+    return { canceled: false, filePath: choice.filePath };
+  } catch (error) {
+    console.error('Erro ao exportar relatório para PDF:', error);
+    throw new Error('Não foi possível guardar o relatório em PDF. ' + error.message);
+  } finally {
+    if (printWindow && !printWindow.isDestroyed()) printWindow.close();
+  }
+});
+
 function timestampForName(date = new Date()) {
   const p = n => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${p(date.getMonth()+1)}-${p(date.getDate())}_${p(date.getHours())}-${p(date.getMinutes())}-${p(date.getSeconds())}`;
