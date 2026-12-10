@@ -1,6 +1,6 @@
 {
   "name": "cgab-controlo-contabilistico",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "CGAB Controlo Contabilístico - aplicação local Windows",
   "main": "main.cjs",
   "author": "CGAB",

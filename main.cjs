@@ -100,6 +100,39 @@ ipcMain.handle('cgab:delete-pdf', async (_event, id) => {
   return true;
 });
 
+async function extractPdfTextAndLayout(buffer) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer), disableWorker: true, useSystemFonts: true }).promise;
+  const pages = [];
+  const textPages = [];
+  for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+    const page = await pdf.getPage(pageNo);
+    const content = await page.getTextContent();
+    const items = content.items
+      .filter(item => typeof item.str === 'string' && item.str.trim())
+      .map(item => ({
+        str: item.str.trim(),
+        x: Number(item.transform?.[4] || 0),
+        y: Number(item.transform?.[5] || 0),
+        width: Number(item.width || 0)
+      }));
+    pages.push({ page: pageNo, items });
+    // Texto reconstruído por linhas, preservando a ordem horizontal dos elementos.
+    const sorted = [...items].sort((a, b) => b.y - a.y || a.x - b.x);
+    const lines = [];
+    for (const item of sorted) {
+      let line = lines.find(row => Math.abs(row.y - item.y) <= 3.5);
+      if (!line) { line = { y: item.y, items: [] }; lines.push(line); }
+      line.items.push(item);
+    }
+    textPages.push(lines
+      .sort((a, b) => b.y - a.y)
+      .map(row => row.items.sort((a, b) => a.x - b.x).map(item => item.str).join(' '))
+      .join('\\n'));
+  }
+  return { text: textPages.join('\\n'), pages: pdf.numPages, layout: pages };
+}
+
 ipcMain.handle('cgab:read-stored-pdf-text', async (_event, documentId) => {
   const id = String(documentId || '');
   const storedPath = documents.get(id);
@@ -109,15 +142,7 @@ ipcMain.handle('cgab:read-stored-pdf-text', async (_event, documentId) => {
   const buffer = await fs.readFile(storedPath);
   if (buffer.subarray(0, 5).toString() !== '%PDF-') throw new Error('O ficheiro arquivado não é um PDF válido.');
   try {
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    const pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer), disableWorker: true, useSystemFonts: true }).promise;
-    const pages = [];
-    for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
-      const page = await pdf.getPage(pageNo);
-      const content = await page.getTextContent();
-      pages.push(content.items.map(item => item.str || '').join(' '));
-    }
-    return { text: pages.join('\\n'), pages: pdf.numPages };
+    return await extractPdfTextAndLayout(buffer);
   } catch (error) {
     console.error('Erro na leitura do PDF arquivado:', error);
     throw new Error('Não foi possível extrair texto do PDF arquivado. Confirma se é pesquisável.');
@@ -127,21 +152,12 @@ ipcMain.handle('cgab:read-stored-pdf-text', async (_event, documentId) => {
 ipcMain.handle('cgab:read-pdf-text', async (_event, dataUrl) => {
   const buffer = decodePdf(dataUrl);
   try {
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    const pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer), disableWorker: true, useSystemFonts: true }).promise;
-    const pages = [];
-    for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
-      const page = await pdf.getPage(pageNo);
-      const content = await page.getTextContent();
-      pages.push(content.items.map(item => item.str || '').join(' '));
-    }
-    return { text: pages.join('\n'), pages: pdf.numPages };
+    return await extractPdfTextAndLayout(buffer);
   } catch (error) {
     console.error('Erro na leitura do PDF:', error);
-    throw new Error('Não foi possível extrair o texto deste PDF. Confirma se é um PDF pesquisável (não apenas digitalização).');
+    throw new Error('Não foi possível extrair o texto deste PDF. Confirma se é um PDF pesquisável (não apenas uma imagem).');
   }
 });
-
 
 ipcMain.handle('cgab:save-report-pdf', async (_event, data) => {
   let printWindow;
