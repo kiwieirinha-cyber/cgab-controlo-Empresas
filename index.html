@@ -309,15 +309,24 @@ const MG_FIELDS=[
  ['tax','Imposto sobre o rendimento','A5024'],['net','Resultado líquido do período','A5025']
 ];
 function parseIesManagement(text){
- const result={},lines=String(text||'').split(/\r?\n/);
- for(const [key,label,code] of MG_FIELDS){
-  const line=lines.find(x=>new RegExp('(^|\\s)'+code+'(\\s|$)').test(x));
-  if(!line)continue;
-  const matches=[...line.matchAll(/-?\d{1,3}(?:[ .]\d{3})*,\d{2}/g)];
-  if(matches.length){
-   const raw=matches[matches.length-1][0].replace(/[ .]/g,'').replace(',','.');
-   const value=Number(raw);if(Number.isFinite(value))result[key]=value;
-  }
+ // O PDF da IES é extraído pelo PDF.js numa sequência de itens, não em linhas
+ // visuais. Por isso, não se deve procurar o último número da página: isso
+ // fazia todas as rubricas receberem o mesmo montante.
+ const source=String(text||'').replace(/\u00a0/g,' ');
+ const result={};
+ for(let i=0;i<MG_FIELDS.length;i++){
+  const [key,,code]=MG_FIELDS[i];
+  const start=source.search(new RegExp('(?:^|\\s)'+code+'(?=\\s|$)'));
+  if(start<0)continue;
+  const nextCode=i+1<MG_FIELDS.length?MG_FIELDS[i+1][2]: 'A5026';
+  const nextMatch=source.slice(start+code.length).search(new RegExp('(?:^|\\s)'+nextCode+'(?=\\s|$)'));
+  const end=nextMatch<0?source.length:start+code.length+nextMatch;
+  const section=source.slice(start+code.length,end);
+  const match=section.match(/-?\d{1,3}(?:[ .]\d{3})*,\d{2}/);
+  if(!match)continue;
+  const raw=match[0].replace(/[ .]/g,'').replace(',','.');
+  const value=Number(raw);
+  if(Number.isFinite(value))result[key]=value;
  }
  return result;
 }
